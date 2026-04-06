@@ -2,7 +2,7 @@ from strands import Agent
 from strands.models.bedrock import BedrockModel
 
 agent_model = BedrockModel(
-    model_id="anthropic.claude-sonnet-4-20250514-v1:0",
+    model_id="us.anthropic.claude-sonnet-4-20250514-v1:0",
 
 )
 
