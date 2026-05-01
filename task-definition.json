@@ -20,6 +20,12 @@
           "protocol": "tcp"
         }
       ],
+      "environment": [
+        {
+          "name": "AWS_REGION",
+          "value": "us-east-1"
+        }
+      ],
       "secrets": [
         {
           "name": "AWS_ACCESS_KEY_ID",
@@ -28,10 +34,6 @@
         {
           "name": "AWS_SECRET_ACCESS_KEY",
           "valueFrom": "arn:aws:secretsmanager:us-east-1:699475929122:secret:agent-secrets-Zx3NY7:AWS_SECRET_ACCESS_KEY::"
-        },
-        {
-          "name": "AWS_REGION",
-          "value": "us-east-1"
         }
       ],
       "logConfiguration": {
