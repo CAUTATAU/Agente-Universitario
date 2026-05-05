@@ -9,6 +9,7 @@ from datetime import datetime
 from app.tools.knowledge_tool import knowledge_base_query
 from app.tools.desempenho_tool import student_performance, student_performance_unique
 from app.tools.data_avaliacoes_tool import exam_dates
+from app.tools.situacao_academica_tool import academic_situation
 load_dotenv()  # Carrega as variáveis de ambiente do arquivo .env
 
 session = boto3.Session(
@@ -65,5 +66,5 @@ agent = Agent(
                     - Dados Indisponíveis: Se as APIs retornarem valores nulos de provas que já passaram, avise brevemente que o professor ainda não lançou a nota no sistema.
                     - Apoio: Apenas sugira monitoria ou conversa com o professor se a situação do aluno for "Reprovado" ou apresentar "Risco Alto" matematicamente.
                     """,
-    tools=[knowledge_base_query, calculator, student_performance, student_performance_unique, exam_dates]
+    tools=[knowledge_base_query, calculator, student_performance, student_performance_unique, exam_dates, academic_situation]
 )
