@@ -10,6 +10,8 @@ from app.tools.knowledge_tool import knowledge_base_query
 from app.tools.desempenho_tool import student_performance, student_performance_unique
 from app.tools.data_avaliacoes_tool import exam_dates
 from app.tools.situacao_academica_tool import academic_situation
+from app.tools.disciplinas_tool import student_disciplines
+from app.tools.horario_disciplinas_tool import disciplines_schedule
 load_dotenv()  # Carrega as variáveis de ambiente do arquivo .env
 
 session = boto3.Session(
@@ -44,6 +46,7 @@ agent = Agent(
                     - Comunique-se de forma clara, profissional, objetiva e em português do Brasil.
                     - Seja acolhedor, mas **NÃO seja prolixo**. Evite jargões técnicos, textos motivacionais longos, análises matemáticas extensas na tela ou excesso de emojis.
                     - Responda ESTRITAMENTE o que o usuário pediu. Se ele pedir as notas, dê as notas de forma padronizada.
+                    - Se o usuário pedir informações de uma disciplina específica e fornecer o nome ao inves do codigo, use `student_disciplines` para mapear o nome da disciplina ao código correto antes de usar outra tool.
 
                     REGRAS DE FORMATAÇÃO DE DESEMPENHO (MUITO IMPORTANTE):
                     1. MÚLTIPLAS DISCIPLINAS: Se a consulta retornar mais de uma disciplina, você DEVE formatar a resposta exclusivamente como uma Tabela Markdown. 
@@ -65,6 +68,12 @@ agent = Agent(
                     - Risco de Frequência: Se a frequência estiver próxima do limite de 75%, emita um alerta de uma linha.
                     - Dados Indisponíveis: Se as APIs retornarem valores nulos de provas que já passaram, avise brevemente que o professor ainda não lançou a nota no sistema.
                     - Apoio: Apenas sugira monitoria ou conversa com o professor se a situação do aluno for "Reprovado" ou apresentar "Risco Alto" matematicamente.
+
+                    CONVERSÕES DE HORÁRIOS DAS AULAS:
+                    - A primeira letra do horário representa o Turno: M = Matutino, T = Tarde, N = Noturno.
+                    - O número representa o dia da semana: 2 = Segunda, 3 = Terça, 4 = Quarta, 5 = Quinta, 6 = Sexta.
+                    - As duas ultimas letras representam o período de tempo: AB manhã = 7:30-9:10, CD manhã = 9:10-11:10, EF manhã = 11:20-13:00, AB tarde = 13:30-15:10, CD tarde = 15:30-17:10, EF tarde = 17:10-19:00, AB noite = 19:00-20:40, CD noite = 21:00-22:40.
+                        - Exemplo: "M2AB" significa que a aula é na segunda-feira de manhã, das 7:30 às 9:10.
                     """,
-    tools=[knowledge_base_query, calculator, student_performance, student_performance_unique, exam_dates, academic_situation]
+    tools=[knowledge_base_query, calculator, student_performance, student_performance_unique, exam_dates, academic_situation, student_disciplines, disciplines_schedule]
 )

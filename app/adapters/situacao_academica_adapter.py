@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 import requests
 load_dotenv()
 
-BASE_URL_API = os.getenv("BASE_URL_API", "http://54.237.85.163:8000/")
+BASE_URL_API = os.getenv("BASE_URL_API", "http://52.90.225.159:8000/")
 
 def get_student_academic_situation(token: str) -> dict:
     """
