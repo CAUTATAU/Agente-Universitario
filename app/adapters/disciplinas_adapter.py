@@ -30,6 +30,7 @@ def get_disciplines(token: str) -> dict:
                 "nome": item.get("nome"),
                 "professor": item.get("professor"),
                 "horario": item.get("horario"),
+                "carga_horaria": item.get("carga_horaria"),
                 "tipo_disciplina": item.get("tipo_disciplina"),
                 "tipo_avaliacao": item.get("tipo_avaliacao")
             }
@@ -46,4 +47,44 @@ def get_disciplines(token: str) -> dict:
             "success": False,
             "message": f"Failed to retrieve disciplines: {str(e)}",
             "result": []
+        }
+    
+def get_disciplines_unique(token: str, code: str) -> dict:
+    """
+    Obtém as informações de uma disciplina específica utilizando seu código e o token Bearer para autenticação.
+    Filtra as informações retornando apenas o nome da disciplina, código da disciplina e nome do professor.
+    """
+    url = f"{BASE_URL_API}aluno/disciplinas/{code}"
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json"
+    }
+
+    try:
+        response = requests.get(url, headers=headers)
+        response.raise_for_status()
+        
+        item = response.json()
+        info = {
+            "codDisciplina": item.get("codDisciplina"),
+            "nome": item.get("nome"),
+            "professor": item.get("professor"),
+            "horario": item.get("horario"),
+            "carga_horaria": item.get("carga_horaria"),
+            "tipo_disciplina": item.get("tipo_disciplina"),
+            "tipo_avaliacao": item.get("tipo_avaliacao")
+        }
+            
+        return {
+            "success": True,
+            "message": "Successfully retrieved discipline for request",
+            "result": info
+        }
+
+    except requests.exceptions.RequestException as e:
+        return {
+            "success": False,
+            "message": f"Failed to retrieve discipline: {str(e)}",
+            "result": {}
         }

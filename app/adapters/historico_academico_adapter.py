@@ -1,0 +1,64 @@
+import os
+from dotenv import load_dotenv
+import requests
+load_dotenv()
+
+BASE_URL_API = os.getenv("BASE_URL_API", "http://52.90.225.159:8000/")
+
+def get_student_history(token: str) -> dict:
+    """
+    Obtém o histórico acadêmico completo do aluno, organizado por semestres.
+    """
+    url = f"{BASE_URL_API}aluno/historico"
+    
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json"
+    }
+    
+    try:
+        response = requests.get(url, headers=headers)
+        response.raise_for_status()
+        
+        data = response.json()
+        
+        historico_filtrado = []
+        
+        # Percorre cada semestre retornado na lista
+        for semestre_data in data:
+            semestre_num = semestre_data.get("semestre_letivo")
+            disciplinas_semestre = []
+            
+            # Percorre as disciplinas dentro daquele semestre
+            for item in semestre_data.get("disciplinas", []):
+                disc_info = item.get("disciplina", {})
+                info = {
+                    "disciplina": disc_info.get("nome", "Desconhecida"),
+                    "codigo": disc_info.get("codDisciplina"),
+                    "nota_av1": item.get("nota_av1"),
+                    "nota_av2": item.get("nota_av2"),
+                    "nota_av3": item.get("nota_av3"),
+                    "frequencia": item.get("frequencia"),
+                    "situacao": item.get("situacao")
+                }
+                disciplinas_semestre.append(info)
+                
+            # Adiciona o semestre e suas respectivas disciplinas na lista final
+            if disciplinas_semestre:
+                historico_filtrado.append({
+                    "semestre": semestre_num,
+                    "disciplinas": disciplinas_semestre
+                })
+            
+        return {
+            "success": True,
+            "message": "Successfully retrieved student history",
+            "result": historico_filtrado
+        }
+
+    except requests.exceptions.RequestException as e:
+        return {
+            "success": False,
+            "message": f"Failed to retrieve student history: {str(e)}",
+            "result": []
+        }

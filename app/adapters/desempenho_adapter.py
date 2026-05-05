@@ -34,6 +34,8 @@ def get_student_performance(token: str) -> dict:
                 "nota_av3": item.get("nota_av3"),
                 "frequencia": item.get("frequencia"),
                 "situacao": item.get("situacao"),
+                "numero_faltas": item.get("num_faltas"),
+                "carga_horaria": item.get("carga_horaria"),
                 "risco_reprovacao": item.get("risco_reprovacao")
             }
             disciplinas_filtradas.append(info)

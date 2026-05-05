@@ -10,8 +10,10 @@ from app.tools.knowledge_tool import knowledge_base_query
 from app.tools.desempenho_tool import student_performance, student_performance_unique
 from app.tools.data_avaliacoes_tool import exam_dates
 from app.tools.situacao_academica_tool import academic_situation
-from app.tools.disciplinas_tool import student_disciplines
+from app.tools.disciplinas_tool import student_disciplines, student_disciplines_unique
 from app.tools.horario_disciplinas_tool import disciplines_schedule
+from app.tools.historico_academico_tool import academic_history
+from app.tools.mensalidades_tool import student_bills, student_pending_bills
 load_dotenv()  # Carrega as variáveis de ambiente do arquivo .env
 
 session = boto3.Session(
@@ -72,8 +74,8 @@ agent = Agent(
                     CONVERSÕES DE HORÁRIOS DAS AULAS:
                     - A primeira letra do horário representa o Turno: M = Matutino, T = Tarde, N = Noturno.
                     - O número representa o dia da semana: 2 = Segunda, 3 = Terça, 4 = Quarta, 5 = Quinta, 6 = Sexta.
-                    - As duas ultimas letras representam o período de tempo: AB manhã = 7:30-9:10, CD manhã = 9:10-11:10, EF manhã = 11:20-13:00, AB tarde = 13:30-15:10, CD tarde = 15:30-17:10, EF tarde = 17:10-19:00, AB noite = 19:00-20:40, CD noite = 21:00-22:40.
+                    - As duas ultimas letras representam o período de tempo: AB manhã = 7:30-9:10, CD manhã = 9:10-11:10, EF manhã = 11:20-13:00, AB tarde = 13:30-15:10, CD tarde = 15:30-17:10, EF tarde = 17:20-19:00, AB noite = 19:00-20:40, CD noite = 21:00-22:40.
                         - Exemplo: "M2AB" significa que a aula é na segunda-feira de manhã, das 7:30 às 9:10.
                     """,
-    tools=[knowledge_base_query, calculator, student_performance, student_performance_unique, exam_dates, academic_situation, student_disciplines, disciplines_schedule]
+    tools=[knowledge_base_query, calculator, student_performance, student_performance_unique, exam_dates, academic_situation, student_disciplines, student_disciplines_unique, disciplines_schedule, academic_history, student_bills, student_pending_bills]
 )
