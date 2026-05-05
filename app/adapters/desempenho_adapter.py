@@ -1,0 +1,115 @@
+import os
+from dotenv import load_dotenv
+import requests
+load_dotenv()
+
+BASE_URL_API = os.getenv("BASE_URL_API", "http://54.237.85.163:8000/")
+
+def get_student_performance(token: str) -> dict:
+    """
+    Obtém o desempenho do aluno utilizando o token Bearer para autenticação.
+    Filtra as informações retornando apenas as notas, frequência, situação, 
+    risco de reprovação e o nome da disciplina.
+    """
+    url = f"{BASE_URL_API}aluno/desempenho"
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json"
+    }
+
+    try:
+        response = requests.get(url, headers=headers)
+        response.raise_for_status()
+        
+        data = response.json()
+        disciplinas_filtradas = []
+        
+        for item in data:
+            info = {
+                "disciplina": item.get("disciplina", {}).get("nome", "Desconhecida"),
+                "codigo_disciplina": item.get("disciplina", {}).get("codDisciplina", "Desconecido"),
+                "nota_av1": item.get("nota_av1"),
+                "nota_av2": item.get("nota_av2"),
+                "nota_av3": item.get("nota_av3"),
+                "frequencia": item.get("frequencia"),
+                "situacao": item.get("situacao"),
+                "risco_reprovacao": item.get("risco_reprovacao")
+            }
+            disciplinas_filtradas.append(info)
+            
+        return {
+            "success": True,
+            "message": "Successfully retrieved status for request",
+            "result": disciplinas_filtradas
+        }
+
+    except requests.exceptions.RequestException as e:
+        return {
+            "success": False,
+            "message": f"Failed to retrieve student performance: {str(e)}",
+            "result": []
+        }
+
+
+def get_student_performance_unique(token: str, code: str) -> dict:
+    """
+    Obtém o desempenho do aluno em uma disciplina específica utilizando seu código.
+    
+    Args:
+        token (str): Token Bearer de autenticação do aluno.
+        code (str): Código da disciplina (ex: 'S981').
+        
+    Returns:
+        dict: Dicionário contendo o status da requisição e os dados da disciplina em uma lista.
+    """
+    url = f"{BASE_URL_API}aluno/disciplinas/{code}"
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json"
+    }
+
+    try:
+        response = requests.get(url, headers=headers)
+        response.raise_for_status()
+        
+        item = response.json()
+        
+        # Garante que o item lido é um dicionário antes de tentar extrair os dados.
+        # Caso a API retorne uma lista de 1 elemento, ele pega o primeiro item.
+        if isinstance(item, list) and len(item) > 0:
+            item = item[0]
+        elif not isinstance(item, dict):
+            item = {}
+
+        if not item:
+             return {
+                "success": True,
+                "message": f"No data found for discipline {code}",
+                "result": []
+            }
+        
+        info = {
+            "disciplina": item.get("disciplina", {}).get("nome", "Desconhecida"),
+            "codigo": item.get("disciplina", {}).get("codDisciplina", code),
+            "nota_av1": item.get("nota_av1"),
+            "nota_av2": item.get("nota_av2"),
+            "nota_av3": item.get("nota_av3"),
+            "frequencia": item.get("frequencia"),
+            "situacao": item.get("situacao"),
+            "risco_reprovacao": item.get("risco_reprovacao")
+        }
+            
+        return {
+            "success": True,
+            "message": f"Successfully retrieved status for discipline {code}",
+            "result": [info]
+        }
+
+    except requests.exceptions.RequestException as e:
+        return {
+            "success": False,
+            "message": f"Failed to retrieve student performance for {code}: {str(e)}",
+            "result": []
+        }
