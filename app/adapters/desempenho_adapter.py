@@ -28,6 +28,7 @@ def get_student_performance(token: str) -> dict:
         for item in data:
             info = {
                 "disciplina": item.get("disciplina", {}).get("nome", "Desconhecida"),
+                "codigo_disciplina": item.get("disciplina", {}).get("codDisciplina", "Desconecido"),
                 "nota_av1": item.get("nota_av1"),
                 "nota_av2": item.get("nota_av2"),
                 "nota_av3": item.get("nota_av3"),
