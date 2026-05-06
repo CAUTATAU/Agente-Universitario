@@ -28,6 +28,10 @@
         {
           "name": "KNOWLEDGE_BASE_ID",
           "value": "TLGFTGIHN5"
+        },
+        {
+          "name": "BASE_URL_API",
+          "value": "http://52.90.225.159:8000/"
         }
       ],
       "secrets": [

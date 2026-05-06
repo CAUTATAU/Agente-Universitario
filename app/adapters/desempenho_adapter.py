@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 import requests
 load_dotenv()
 
-BASE_URL_API = os.getenv("BASE_URL_API", "http://54.237.85.163:8000/")
+BASE_URL_API = os.getenv("BASE_URL_API", "http://52.90.225.159:8000/")
 
 def get_student_performance(token: str) -> dict:
     """
@@ -34,6 +34,8 @@ def get_student_performance(token: str) -> dict:
                 "nota_av3": item.get("nota_av3"),
                 "frequencia": item.get("frequencia"),
                 "situacao": item.get("situacao"),
+                "numero_faltas": item.get("num_faltas"),
+                "carga_horaria": item.get("carga_horaria"),
                 "risco_reprovacao": item.get("risco_reprovacao")
             }
             disciplinas_filtradas.append(info)
