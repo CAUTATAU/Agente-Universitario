@@ -20,6 +20,7 @@ class MessageRequest(BaseModel):
 async def chat(request: MessageRequest):
     # 1. Criamos um "envelope" com o contexto do sistema e a mensagem real do usuário.
     # O LLM lerá o token aqui e saberá o que enviar para as tools.
+    print(f"Recebida mensagem: {request.message} com token: {request.token}")
     contextualized_message = (
         f"[INSTRUÇÃO INTERNA: O token de autenticação do usuário atual é '{request.token}'. "
         f"Use este valor exato no parâmetro 'token' ao chamar qualquer ferramenta.]\n\n"
