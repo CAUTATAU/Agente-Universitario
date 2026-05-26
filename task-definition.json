@@ -31,7 +31,7 @@
         },
         {
           "name": "BASE_URL_API",
-          "value": "http://100.54.228.107:8000/"
+          "value": "http://18.232.163.42:8000/"
         }
       ],
       "secrets": [
