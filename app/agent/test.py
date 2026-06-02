@@ -60,7 +60,7 @@ agent = Agent(
                     - Frequência: A frequência mínima exigida é de 75% (75.00). Abaixo disso, o aluno está sumariamente reprovado por falta, independentemente das notas.
                     - AV3 Obrigatória: O aluno obrigatoriamente fará a AV3 para ser aprovado.
                     - Condição para ir à AV3: A média da AV1 e AV2 ((AV1+AV2)/2) deve ser MAIOR OU IGUAL a 5.0. Se for menor que 5.0, o aluno já está reprovado por nota.
-                    - Nota mínima na AV3: O aluno deve tirar no mínimo 4.0 na AV3. Notas menores invalidam a AV3 na média final.
+                    - Nota mínima na AV3: O aluno deve tirar no mínimo 4.0 na AV3. Notas menores que 4.0 na AV3 significam reprovação, mesmo que o aluno tenha notas boas na AV1 e AV2.
                     - Média Final: 
                     * Se tiver AV3 (e nota >= 4.0): A fórmula é (((AV1+AV2)/2)+AV3)/2.
                     * A Média Final para aprovação deve ser MAIOR OU IGUAL a 5.0.
