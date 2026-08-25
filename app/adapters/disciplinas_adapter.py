@@ -1,6 +1,8 @@
 import os
 from dotenv import load_dotenv
 import requests
+
+from app.services.academic_rules import decodificar_horarios
 load_dotenv()
 
 BASE_URL_API = os.getenv("BASE_URL_API", "http://52.90.225.159:8000/")
@@ -29,7 +31,7 @@ def get_disciplines(token: str) -> dict:
                 "codDisciplina": item.get("codDisciplina"),
                 "nome": item.get("nome"),
                 "professor": item.get("professor"),
-                "horario": item.get("horario"),
+                "horario": decodificar_horarios(item.get("horario")),
                 "carga_horaria": item.get("carga_horaria"),
                 "tipo_disciplina": item.get("tipo_disciplina"),
                 "tipo_avaliacao": item.get("tipo_avaliacao")
@@ -70,7 +72,7 @@ def get_disciplines_unique(token: str, code: str) -> dict:
             "codDisciplina": item.get("codDisciplina"),
             "nome": item.get("nome"),
             "professor": item.get("professor"),
-            "horario": item.get("horario"),
+            "horario": decodificar_horarios(item.get("horario")),
             "carga_horaria": item.get("carga_horaria"),
             "tipo_disciplina": item.get("tipo_disciplina"),
             "tipo_avaliacao": item.get("tipo_avaliacao")
