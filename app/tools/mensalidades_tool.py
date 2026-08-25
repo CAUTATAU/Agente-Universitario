@@ -1,16 +1,20 @@
 from strands.tools import tool
+
 from app.adapters.mensalidades_adapter import get_bills, get_pending_bills
+from app.tools.token_provider import resolve_token
+
 
 @tool(
     name="student_bills",
-    description="Use this tool to get the student's bills. Input should be the student's authentication token."
+    description="Get all the student's tuition bills."
 )
-def student_bills(token: str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0Iiwibm9tZSI6IlJhZmFlbGEgUmliZWlybyBMaW1hIiwiY3Vyc28iOiJDaVx1MDBlYW5jaWEgZGEgQ29tcHV0YVx1MDBlN1x1MDBlM28iLCJleHAiOjE3NzgwMjcwNDd9.yHFk4ul7AAmW_O6txIxKtvnnpSvf_JZ9fYpIHVgbzJ0") -> dict:
-    return get_bills(token)
+def student_bills(agent=None) -> dict:
+    return get_bills(resolve_token(agent))
+
 
 @tool(
     name="student_pending_bills",
-    description="Use this tool to get the student's pending bills. Input should be the student's authentication token."
+    description="Get the student's pending (unpaid) tuition bills."
 )
-def student_pending_bills(token: str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0Iiwibm9tZSI6IlJhZmFlbGEgUmliZWlybyBMaW1hIiwiY3Vyc28iOiJDaVx1MDBlYW5jaWEgZGEgQ29tcHV0YVx1MDBlN1x1MDBlM28iLCJleHAiOjE3NzgwMjcwNDd9.yHFk4ul7AAmW_O6txIxKtvnnpSvf_JZ9fYpIHVgbzJ0") -> dict:
-    return get_pending_bills(token)
+def student_pending_bills(agent=None) -> dict:
+    return get_pending_bills(resolve_token(agent))

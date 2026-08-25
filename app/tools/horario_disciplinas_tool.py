@@ -1,9 +1,12 @@
 from strands.tools import tool
+
 from app.adapters.horario_disciplinas_adapter import get_disciplines_hour
+from app.tools.token_provider import resolve_token
+
 
 @tool(
     name="disciplines_schedule",
-    description="Use this tool to get the student's disciplines schedule. Input should be the student's authentication token."
+    description="Get the student's weekly class schedule."
 )
-def disciplines_schedule(token: str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0Iiwibm9tZSI6IlJhZmFlbGEgUmliZWlybyBMaW1hIiwiY3Vyc28iOiJDaVx1MDBlYW5jaWEgZGEgQ29tcHV0YVx1MDBlN1x1MDBlM28iLCJleHAiOjE3NzgwMjcwNDd9.yHFk4ul7AAmW_O6txIxKtvnnpSvf_JZ9fYpIHVgbzJ0") -> dict:
-    return get_disciplines_hour(token)
+def disciplines_schedule(agent=None) -> dict:
+    return get_disciplines_hour(resolve_token(agent))
