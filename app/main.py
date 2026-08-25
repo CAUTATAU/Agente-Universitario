@@ -1,23 +1,30 @@
-from app.agent.test import agent
-from pydantic import BaseModel
+import logging
+
 from dotenv import load_dotenv
 from fastapi import FastAPI
-import os
-load_dotenv()  # Carrega as variáveis de ambiente do arquivo .env
+from pydantic import BaseModel
 
-app = FastAPI(title="Assistente Virtual Unifor", version="1.0")
+from app.agent.session_registry import get_agent
+
+load_dotenv()  # Carrega as variaveis de ambiente do arquivo .env
+logger = logging.getLogger("uvicorn")
+
+app = FastAPI(title="Assistente Virtual Unifor", version="2.0")
+
 
 class MessageRequest(BaseModel):
     message: str
-
-    print("rodando o app...")
-    
+    session_id: str
+    token: str | None = None
 
 
 @app.post("/chat")
 async def chat(request: MessageRequest):
-    response = await agent.invoke_async(request.message)
-    return {"response": response}
+    agent = get_agent(request.session_id, request.token)
+    result = await agent.invoke_async(request.message)
+    logger.info("session=%s usage=%s", request.session_id, result.metrics.accumulated_usage)
+    return {"response": str(result)}
+
 
 @app.get("/")
 async def check():

@@ -16,9 +16,11 @@ from app.tools.mensalidades_tool import student_bills, student_pending_bills
 
 load_dotenv()  # Carrega as variaveis de ambiente do arquivo .env
 
-agent_model = BedrockModel(
-    model_id="us.anthropic.claude-sonnet-4-20250514-v1:0",
-    region_name=os.getenv("AWS_REGION", "us-east-1"),
+AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
+
+sonnet_model = BedrockModel(
+    model_id=os.getenv("MODEL_ID_COMPLEX", "us.anthropic.claude-sonnet-4-20250514-v1:0"),
+    region_name=AWS_REGION,
     temperature=0.3,
 )
 
@@ -42,9 +44,12 @@ TOOLS = [
     disciplines_schedule, academic_history, student_bills, student_pending_bills,
 ]
 
-agent = Agent(
-    name="Assistente Virtual Unifor",
-    model=agent_model,
-    system_prompt=SYSTEM_PROMPT,
-    tools=TOOLS,
-)
+def create_agent(token=None) -> Agent:
+    """Cria um agente novo, com historico proprio, para uma sessao de aluno."""
+    return Agent(
+        name="Assistente Virtual Unifor",
+        model=sonnet_model,
+        system_prompt=SYSTEM_PROMPT,
+        tools=TOOLS,
+        state={"token": token} if token else None,
+    )
