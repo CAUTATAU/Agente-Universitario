@@ -13,15 +13,25 @@ from app.tools.disciplinas_tool import student_disciplines, student_disciplines_
 from app.tools.horario_disciplinas_tool import disciplines_schedule
 from app.tools.historico_academico_tool import academic_history
 from app.tools.mensalidades_tool import student_bills, student_pending_bills
+from app.agent.windowed_summarizing_manager import WindowedSummarizingConversationManager
 
 load_dotenv()  # Carrega as variaveis de ambiente do arquivo .env
 
 AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
+WINDOW_MAX_MESSAGES = int(os.getenv("WINDOW_MAX_MESSAGES", "40"))
+
+PROMPT_SUMARIZACAO = (
+    "Resuma a conversa em tópicos concisos em português do Brasil: dados acadêmicos "
+    "consultados (disciplinas, notas, valores), dúvidas do aluno e o que já foi respondido. "
+    "Não se dirija ao usuário."
+)
 
 sonnet_model = BedrockModel(
     model_id=os.getenv("MODEL_ID_COMPLEX", "us.anthropic.claude-sonnet-4-20250514-v1:0"),
     region_name=AWS_REGION,
     temperature=0.3,
+    cache_prompt="default",
+    cache_tools="default",
 )
 
 data_atual = datetime.now().strftime("%Y-%m-%d")
@@ -52,4 +62,8 @@ def create_agent(token=None) -> Agent:
         system_prompt=SYSTEM_PROMPT,
         tools=TOOLS,
         state={"token": token} if token else None,
+        conversation_manager=WindowedSummarizingConversationManager(
+            max_messages=WINDOW_MAX_MESSAGES,
+            summarization_system_prompt=PROMPT_SUMARIZACAO,
+        ),
     )
