@@ -1,0 +1,3 @@
+﻿system_prompt: 966 chars (~276 tokens)
+tool_specs (11 tools): 2348 chars (~670 tokens)
+prefixo fixo total: ~946 tokens

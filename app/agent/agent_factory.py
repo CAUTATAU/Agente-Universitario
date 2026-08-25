@@ -34,6 +34,14 @@ sonnet_model = BedrockModel(
     cache_tools="default",
 )
 
+haiku_model = BedrockModel(
+    model_id=os.getenv("MODEL_ID_SIMPLE", "us.anthropic.claude-haiku-4-5-20251001-v1:0"),
+    region_name=AWS_REGION,
+    temperature=0.3,
+    cache_prompt="default",
+    cache_tools="default",
+)
+
 data_atual = datetime.now().strftime("%Y-%m-%d")
 
 SYSTEM_PROMPT = f"""Você é o Assistente Virtual da Unifor. Ajude alunos com informações acadêmicas (notas, horários, disciplinas, mensalidades, histórico) em português do Brasil.
