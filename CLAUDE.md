@@ -93,15 +93,22 @@ roteamento por heurística regex entre Haiku (consultas factuais) e Sonnet (aná
 [model_router.py](app/agent/model_router.py).
 
 Antes e depois de mexer em prompt ou tool descriptions, rode `scripts/token_report.py` e
-compare com `docs/metrics/`. Há uma tensão registrada lá: o prefixo caiu para ~946 tokens e o
-Bedrock só cacheia acima de ~1024 — o `cachePoint` é ignorado silenciosamente, sem erro, então
-`cacheReadInputTokens` zerado no log não é bug de código.
+compare com `docs/metrics/`. Trate o número dele como comparativo, não absoluto: ele estima
+por caracteres e subestimou o real em ~52% (946 estimados contra 1438 medidos).
+
+O Bedrock exige prefixo mínimo para cachear — ~1024 tokens no Sonnet, ~2048 no Haiku. Com
+1438, o cache **ativa no Sonnet e não no Haiku**, medido. Quando o mínimo não é atingido o
+`cachePoint` é ignorado em silêncio, então `cacheReadInputTokens` zerado no Haiku não é bug.
 
 ## Ambiente e AWS
 
 Variáveis em `.envexample`. `BASE_URL_API` aponta para a API de dados do aluno (outro
 repositório, mantido por outra pessoa da equipe); `KNOWLEDGE_BASE_ID` é a Knowledge Base do
 Bedrock usada por `knowledge_base_query`.
+
+Model access no Bedrock é por conta e muda: o Sonnet 4 que o projeto usava virou **legacy** e
+passou a recusar chamadas. `list-inference-profiles` mostra o que existe na região, não o que
+a conta pode chamar — para saber, tente um `converse` de verdade (receita em `docs/metrics/`).
 
 A infra AWS foi apagada por questão de custo e está sendo recriada em outra conta. Para
 operações de CLI use `--profile moemia`. O `.github/workflows/deploy.yml` e o

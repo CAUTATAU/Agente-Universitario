@@ -27,7 +27,7 @@ PROMPT_SUMARIZACAO = (
 )
 
 sonnet_model = BedrockModel(
-    model_id=os.getenv("MODEL_ID_COMPLEX", "us.anthropic.claude-sonnet-4-20250514-v1:0"),
+    model_id=os.getenv("MODEL_ID_COMPLEX", "us.anthropic.claude-sonnet-4-6"),
     region_name=AWS_REGION,
     temperature=0.3,
     cache_prompt="default",
