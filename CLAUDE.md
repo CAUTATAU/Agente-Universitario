@@ -1,0 +1,118 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## O que é
+
+Agente conversacional que responde dúvidas acadêmicas de alunos da Unifor (notas, horários,
+disciplinas, mensalidades, histórico). É uma API FastAPI que embrulha um agente do
+**Strands SDK** rodando sobre modelos Claude no **Amazon Bedrock**. Projeto final de curso
+(PF2) — o backlog está organizado em sprints com IDs de task (CUS-03, DAD-02, SEG-05…) que
+aparecem nas mensagens de commit.
+
+## Comandos
+
+```bash
+.venv\Scripts\python.exe -m pytest test/ -v
+```
+
+Um teste específico:
+
+```bash
+.venv\Scripts\python.exe -m pytest test/test_academic_rules.py::test_media_parcial -v
+```
+
+Subir a API localmente:
+
+```bash
+.venv\Scripts\uvicorn.exe app.main:app --reload --port 8080
+```
+
+Medir o custo em tokens do prefixo fixo (system prompt + tool specs) enviado a cada requisição:
+
+```bash
+.venv\Scripts\python.exe scripts\token_report.py
+```
+
+Dependências de desenvolvimento (inclui pytest) ficam em `requirements-dev.txt`; as de
+produção em `requirements.txt`, com versões pinadas.
+
+Rode sempre a partir da raiz do repositório: `app/` é um namespace package (sem `__init__.py`)
+e os imports são absolutos (`from app.tools...`). Não há linter configurado.
+
+## Arquitetura
+
+O fluxo de uma pergunta atravessa quatro camadas, e a fronteira entre elas é o que importa:
+
+```
+POST /chat  →  session_registry  →  Agent (Strands)  →  tool  →  adapter  →  API do aluno
+                                                                    ↓
+                                                          academic_rules (cálculos)
+```
+
+- **`app/tools/*_tool.py`** — só declara a interface que o LLM enxerga (nome + description) e
+  delega. Toda description entra no prompt de **toda** requisição, então é superfície de custo.
+- **`app/adapters/*_adapter.py`** — HTTP contra a API de dados do aluno (`BASE_URL_API`,
+  rotas `aluno/*` e `financeiro/*`), filtra a resposta e **anexa os campos calculados**.
+  Todos devolvem `{"success", "message", "result"}` e capturam `RequestException` em vez de propagar.
+- **`app/services/academic_rules.py`** — funções puras com as regras da universidade
+  (frequência mínima 75%, AV3 ≥ 4.0, média final ≥ 5.0, decodificação de horários tipo `M2AB`).
+- **`app/agent/`** — factory do agente, registry de sessões, router de modelos e o
+  conversation manager.
+
+### Três invariantes que não são óbvias no código
+
+**1. Cálculo é responsabilidade do código, nunca do prompt.** Médias, situação de aprovação,
+nota necessária e conversão de horários são computados em `academic_rules.py` e anexados pelos
+adapters; o system prompt apenas manda relatar os campos prontos. Colocar uma regra dessas no
+prompt custa tokens em toda requisição e o modelo erra aritmética. Ao adicionar um cálculo novo,
+ele vai para `academic_rules.py` com teste, não para o prompt.
+
+**2. Tool nunca recebe `token` como parâmetro.** Parâmetros com default entram no JSON schema
+enviado ao modelo — um JWT hardcoded como default já custou ~600 tokens por requisição aqui.
+As tools declaram `agent=None`, que é um parâmetro *especial* do Strands: fica fora do schema e
+é injetado na execução. O token sai de `resolve_token(agent)`
+([token_provider.py](app/tools/token_provider.py)), que lê `agent.state["token"]` com fallback
+na env `STUDENT_TOKEN`. Autenticação de verdade é a task SEG-03 (Sprint 3); o arranjo atual é provisório.
+
+**3. O `BedrockModel` é compartilhado entre sessões de propósito; o resto é por sessão.**
+Prefixo idêntico faz um aluno reaproveitar o cache criado por outro, então
+`sonnet_model`/`haiku_model` são instâncias de módulo. Já o `conversation_manager` guarda o
+resumo da conversa e **precisa** ser novo a cada `create_agent()` — compartilhá-lo misturaria
+histórico entre alunos. Pelo mesmo motivo, nada volátil (timestamp por requisição, ID de usuário)
+pode entrar no system prompt: invalida o cache de todo mundo.
+
+### Eficiência de custo
+
+A Sprint 1 foi inteira sobre isso, e as decisões continuam valendo: prompt caching
+(`cache_prompt`/`cache_tools` no `BedrockModel`), janela de histórico que sumariza
+proativamente acima de `WINDOW_MAX_MESSAGES`
+([windowed_summarizing_manager.py](app/agent/windowed_summarizing_manager.py) — o
+`SummarizingConversationManager` do Strands sozinho só age em estouro de contexto), e
+roteamento por heurística regex entre Haiku (consultas factuais) e Sonnet (análise) em
+[model_router.py](app/agent/model_router.py).
+
+Antes e depois de mexer em prompt ou tool descriptions, rode `scripts/token_report.py` e
+compare com `docs/metrics/`. Há uma tensão registrada lá: o prefixo caiu para ~946 tokens e o
+Bedrock só cacheia acima de ~1024 — o `cachePoint` é ignorado silenciosamente, sem erro, então
+`cacheReadInputTokens` zerado no log não é bug de código.
+
+## Ambiente e AWS
+
+Variáveis em `.envexample`. `BASE_URL_API` aponta para a API de dados do aluno (outro
+repositório, mantido por outra pessoa da equipe); `KNOWLEDGE_BASE_ID` é a Knowledge Base do
+Bedrock usada por `knowledge_base_query`.
+
+A infra AWS foi apagada por questão de custo e está sendo recriada em outra conta. Para
+operações de CLI use `--profile moemia`. O `.github/workflows/deploy.yml` e o
+`task-definition.json` apontam para a conta antiga (699475929122) e estão desatualizados —
+não sirva de referência para o ambiente atual sem confirmar antes.
+
+## Convenções
+
+- Trabalho vai para a branch `dev`; `main` é a de release (e é o gatilho do workflow de deploy).
+- Um commit por task da sprint, com o ID no final da mensagem:
+  `added exam date tool #15`, `isolated per-user sessions with in-memory registry CUS-06`.
+- Código e comentários em português quando explicam domínio acadêmico; nomes de tools e suas
+  descriptions em inglês (são lidos pelo modelo).
+- Testes em `test/`, nomeados `test_*.py` — o pytest não coleta arquivos fora desse padrão.
