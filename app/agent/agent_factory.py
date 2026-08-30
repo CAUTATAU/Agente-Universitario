@@ -73,6 +73,11 @@ def create_agent(token=None) -> Agent:
         state={"token": token} if token else None,
         conversation_manager=WindowedSummarizingConversationManager(
             max_messages=WINDOW_MAX_MESSAGES,
+            # A janela e um teto de seguranca contra conversas muito longas, nao uma
+            # alavanca de economia: sumarizar custa uma chamada ao modelo, entao deve
+            # disparar raro e cortar fundo. Medido em docs/metrics/README.md.
+            preserve_recent_messages=6,
+            summary_ratio=0.5,
             summarization_system_prompt=PROMPT_SUMARIZACAO,
         ),
     )
