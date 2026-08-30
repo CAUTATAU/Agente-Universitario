@@ -15,7 +15,7 @@
       "environment": [
         { "name": "AWS_REGION", "value": "us-east-1" },
         { "name": "BASE_URL_API", "value": "http://agente-academico-alb-1773861184.us-east-1.elb.amazonaws.com/" },
-        { "name": "KNOWLEDGE_BASE_ID", "value": "TLGFTGIHN5" },
+        { "name": "KNOWLEDGE_BASE_ID", "value": "POKOFHBF5D" },
         { "name": "MODEL_ID_COMPLEX", "value": "us.anthropic.claude-sonnet-4-6" },
         { "name": "MODEL_ID_SIMPLE", "value": "us.anthropic.claude-haiku-4-5-20251001-v1:0" },
         { "name": "ROUTER_ENABLED", "value": "true" },
