@@ -1,0 +1,77 @@
+import os
+from datetime import datetime
+
+from dotenv import load_dotenv
+from strands import Agent
+from strands.models.bedrock import BedrockModel
+
+from app.tools.knowledge_tool import knowledge_base_query
+from app.tools.desempenho_tool import student_performance, student_performance_unique
+from app.tools.data_avaliacoes_tool import exam_dates
+from app.tools.situacao_academica_tool import academic_situation
+from app.tools.disciplinas_tool import student_disciplines, student_disciplines_unique
+from app.tools.horario_disciplinas_tool import disciplines_schedule
+from app.tools.historico_academico_tool import academic_history
+from app.tools.mensalidades_tool import student_bills, student_pending_bills
+from app.agent.windowed_summarizing_manager import WindowedSummarizingConversationManager
+
+load_dotenv()  # Carrega as variaveis de ambiente do arquivo .env
+
+AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
+WINDOW_MAX_MESSAGES = int(os.getenv("WINDOW_MAX_MESSAGES", "40"))
+
+PROMPT_SUMARIZACAO = (
+    "Resuma a conversa em tópicos concisos em português do Brasil: dados acadêmicos "
+    "consultados (disciplinas, notas, valores), dúvidas do aluno e o que já foi respondido. "
+    "Não se dirija ao usuário."
+)
+
+sonnet_model = BedrockModel(
+    model_id=os.getenv("MODEL_ID_COMPLEX", "us.anthropic.claude-sonnet-4-6"),
+    region_name=AWS_REGION,
+    temperature=0.3,
+    cache_prompt="default",
+    cache_tools="default",
+)
+
+haiku_model = BedrockModel(
+    model_id=os.getenv("MODEL_ID_SIMPLE", "us.anthropic.claude-haiku-4-5-20251001-v1:0"),
+    region_name=AWS_REGION,
+    temperature=0.3,
+    cache_prompt="default",
+    cache_tools="default",
+)
+
+data_atual = datetime.now().strftime("%Y-%m-%d")
+
+SYSTEM_PROMPT = f"""Você é o Assistente Virtual da Unifor. Ajude alunos com informações acadêmicas (notas, horários, disciplinas, mensalidades, histórico) em português do Brasil.
+
+Data atual: {data_atual}
+
+Regras:
+- Seja claro, objetivo e breve. Responda somente o que foi perguntado, sem fórmulas matemáticas, textos motivacionais ou excesso de emojis.
+- Use as tools para obter dados. Se o aluno citar uma disciplina por nome, use student_disciplines para mapear o nome ao código antes de chamar outra tool.
+- As tools já retornam os campos calculados media_parcial, media_final, situacao_calculada, nota_necessaria_av3 e alerta. Apenas relate esses valores; não recalcule.
+- Várias disciplinas: responda em tabela Markdown (| Disciplina | AV1 | AV2 | AV3 | Freq. | Situação |). Uma só: lista em bullets.
+- Se a nota de uma prova já realizada vier nula, avise que o professor ainda não a lançou.
+- Sugira monitoria ou conversa com o professor apenas em caso de reprovação ou risco alto."""
+
+TOOLS = [
+    knowledge_base_query, student_performance, student_performance_unique,
+    exam_dates, academic_situation, student_disciplines, student_disciplines_unique,
+    disciplines_schedule, academic_history, student_bills, student_pending_bills,
+]
+
+def create_agent(token=None) -> Agent:
+    """Cria um agente novo, com historico proprio, para uma sessao de aluno."""
+    return Agent(
+        name="Assistente Virtual Unifor",
+        model=sonnet_model,
+        system_prompt=SYSTEM_PROMPT,
+        tools=TOOLS,
+        state={"token": token} if token else None,
+        conversation_manager=WindowedSummarizingConversationManager(
+            max_messages=WINDOW_MAX_MESSAGES,
+            summarization_system_prompt=PROMPT_SUMARIZACAO,
+        ),
+    )

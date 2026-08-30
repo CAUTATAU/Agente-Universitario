@@ -1,36 +1,38 @@
-from app.agent.test import agent
-from pydantic import BaseModel
+import logging
+
 from dotenv import load_dotenv
 from fastapi import FastAPI
-import os
-load_dotenv()  # Carrega as variáveis de ambiente do arquivo .env
+from pydantic import BaseModel
 
-app = FastAPI(title="Assistente Virtual Unifor", version="1.0")
+from app.agent.agent_factory import haiku_model, sonnet_model
+from app.agent.model_router import wants_complex_model
+from app.agent.session_registry import get_agent
+
+load_dotenv()  # Carrega as variaveis de ambiente do arquivo .env
+logger = logging.getLogger("uvicorn")
+
+app = FastAPI(title="Assistente Virtual Unifor", version="2.0")
+
 
 class MessageRequest(BaseModel):
     message: str
-    phone:str
-    token: str
-
-    print("rodando o app...")
-    
+    session_id: str
+    token: str | None = None
 
 
 @app.post("/chat")
 async def chat(request: MessageRequest):
-    # 1. Criamos um "envelope" com o contexto do sistema e a mensagem real do usuário.
-    # O LLM lerá o token aqui e saberá o que enviar para as tools.
-    print(f"Recebida mensagem: {request.message} com token: {request.token}")
-    contextualized_message = (
-        f"[INSTRUÇÃO INTERNA: O token de autenticação do usuário atual é '{request.token}'. "
-        f"Use este valor exato no parâmetro 'token' ao chamar qualquer ferramenta.]\n\n"
-        f"Mensagem do usuário: {request.message}"
+    agent = get_agent(request.session_id, request.token)
+    agent.model = sonnet_model if wants_complex_model(request.message) else haiku_model
+    result = await agent.invoke_async(request.message)
+    logger.info(
+        "session=%s model=%s usage=%s",
+        request.session_id,
+        agent.model.config["model_id"],
+        result.metrics.accumulated_usage,
     )
-    
-    # 2. Invocamos o agente passando a mensagem enriquecida
-    response = await agent.invoke_async(contextualized_message)
-    
-    return {"response": response}
+    return {"response": str(result)}
+
 
 @app.get("/")
 async def check():

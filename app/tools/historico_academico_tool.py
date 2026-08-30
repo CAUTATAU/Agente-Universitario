@@ -1,9 +1,12 @@
 from strands.tools import tool
+
 from app.adapters.historico_academico_adapter import get_student_history
+from app.tools.token_provider import resolve_token
+
 
 @tool(
     name="academic_history",
-    description="Use this tool to get the student's complete academic history, organized by semesters. Input should be the student's authentication token."
+    description="Get the student's academic history by semester."
 )
-def academic_history(token: str) -> dict:
-    return get_student_history(token)
+def academic_history(agent=None) -> dict:
+    return get_student_history(resolve_token(agent))

@@ -1,6 +1,8 @@
 import os
 from dotenv import load_dotenv
 import requests
+
+from app.services.academic_rules import decodificar_horarios
 load_dotenv()
 
 BASE_URL_API = os.getenv("BASE_URL_API", "http://52.90.225.159:8000/")
@@ -28,7 +30,7 @@ def get_disciplines_hour(token: str) -> dict:
             info = {
                 "disciplina": item.get("disciplina"),
                 "codDisciplina": item.get("codigo"),
-                "horario": item.get("horario")
+                "horario": decodificar_horarios(item.get("horario"))
             }
             horarios_filtrados.append(info)
             

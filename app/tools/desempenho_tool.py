@@ -1,17 +1,20 @@
-from app.adapters.desempenho_adapter import get_student_performance, get_student_performance_unique
 from strands.tools import tool
+
+from app.adapters.desempenho_adapter import get_student_performance, get_student_performance_unique
+from app.tools.token_provider import resolve_token
+
 
 @tool(
     name="student_performance",
-    description="Use this tool to get the student's performance data, including grades and attendance. Input should be the student's authentication token."
+    description="Get the student's grades, attendance and computed averages/status for all enrolled disciplines."
 )
-def student_performance(token: str) -> dict:
-    return get_student_performance(token)
+def student_performance(agent=None) -> dict:
+    return get_student_performance(resolve_token(agent))
 
 
 @tool(
     name="student_performance_unique",
-    description="Use this tool to get the student's performance data for a specific course, including grades and attendance. Input should be the student's authentication token and the course code (ex: 'S981')."
+    description="Get grades, attendance and computed averages/status for one discipline. Input: discipline code (ex: 'S981')."
 )
-def student_performance_unique(code:str, token: str) -> dict:
-    return get_student_performance_unique(token, code)
+def student_performance_unique(code: str, agent=None) -> dict:
+    return get_student_performance_unique(resolve_token(agent), code)

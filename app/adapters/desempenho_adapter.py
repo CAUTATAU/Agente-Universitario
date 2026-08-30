@@ -1,6 +1,8 @@
 import os
 from dotenv import load_dotenv
 import requests
+
+from app.services.academic_rules import analisar_disciplina
 load_dotenv()
 
 BASE_URL_API = os.getenv("BASE_URL_API", "http://52.90.225.159:8000/")
@@ -38,6 +40,9 @@ def get_student_performance(token: str) -> dict:
                 "carga_horaria": item.get("carga_horaria"),
                 "risco_reprovacao": item.get("risco_reprovacao")
             }
+            info.update(analisar_disciplina(
+                info["nota_av1"], info["nota_av2"], info["nota_av3"], info["frequencia"]
+            ))
             disciplinas_filtradas.append(info)
             
         return {
@@ -102,7 +107,10 @@ def get_student_performance_unique(token: str, code: str) -> dict:
             "situacao": item.get("situacao"),
             "risco_reprovacao": item.get("risco_reprovacao")
         }
-            
+        info.update(analisar_disciplina(
+            info["nota_av1"], info["nota_av2"], info["nota_av3"], info["frequencia"]
+        ))
+
         return {
             "success": True,
             "message": f"Successfully retrieved status for discipline {code}",
