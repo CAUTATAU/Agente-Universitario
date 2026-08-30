@@ -24,11 +24,21 @@ De onde veio a economia:
 > português acentuado gasta mais tokens do que a heurística sugere. Use o script para
 > comparar antes/depois, não como valor absoluto.
 
-## Prompt caching — medido em produção (Bedrock, 2026-08-24)
+## Prompt caching — medido contra o Bedrock
 
-Resultado de `scripts/smoke_test.py`, duas chamadas com prefixo idêntico por modelo:
+Resultado de `scripts/smoke_test.py`, duas chamadas com prefixo idêntico por modelo.
 
-| Modelo | Input sem cache | Input com cache | Lido do cache | Veredito |
+Medição de 30/08/2026, **após** reescrever as tool descriptions para desambiguar a escolha
+de tool (prefixo cresceu de 1438 para 1942 tokens reais):
+
+| Modelo | Input sem cache | Input cobrado | Lido do cache | Veredito |
+|---|---|---|---|---|
+| Sonnet 4.6 | 1942 | **337** | 1606 | Cache ativo |
+| Haiku 4.5 | 1942 | 1942 | 0 | Sem cache — faltam 106 tokens para o piso |
+
+Medição anterior, logo após a Sprint 1:
+
+| Modelo | Input sem cache | Input cobrado | Lido do cache | Veredito |
 |---|---|---|---|---|
 | Sonnet 4.6 | 1438 | **337** | 1102 | Cache ativo |
 | Haiku 4.5 | 1438 | 1438 | 0 | Sem cache |
@@ -42,9 +52,16 @@ ignora o `cachePoint` silenciosamente, sem erro: `cacheReadInputTokens` zerado n
 Efeito combinado no Sonnet: dos 4704 tokens originais, restam 337 cobrados a preço cheio
 mais 1102 a ~10% do preço.
 
-Não vale inflar o prompt para cruzar o piso do Haiku: o objetivo do roteamento é justamente
-mandar as consultas simples para o modelo barato, e pagar 2048 tokens de prefixo para
-economizar 90% deles sai pior que pagar 1438 sem cache.
+Sobre cruzar o piso do Haiku: quando o prefixo era 1438 faltavam 610 tokens (42% de inflação
+artificial) e não compensava. Com 1942 faltam apenas 106 (~5%), e a conta inverteu — 1942
+tokens a preço cheio contra ~205 de leitura de cache é ~89% de economia nas consultas
+factuais, que são a maioria. A ressalva é o TTL de 5 minutos e a escrita a 125%: com tráfego
+esparso paga-se o ágio sem colher leituras. Numa conversa de WhatsApp, com várias mensagens
+seguidas, compensa da segunda em diante. Se for fazer, use conteúdo útil (formatação de
+valores e datas, fallback quando a KB não retorna nada) em vez de texto morto.
+
+> **O `token_report.py` subestima em proporção variável** — 52% numa medição, 26% em outra.
+> Nunca decida sobre o piso de cache pela estimativa; meça com o `smoke_test.py`.
 
 ## Modelos
 

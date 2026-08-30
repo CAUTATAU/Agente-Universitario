@@ -6,7 +6,11 @@ from app.tools.token_provider import resolve_token
 
 @tool(
     name="student_performance",
-    description="Get the student's grades, attendance and computed averages/status for all enrolled disciplines."
+    description=(
+        "Current-semester grades (AV1/AV2/AV3), attendance, absences and the computed average, "
+        "pass/fail status and score still needed in AV3, for ALL enrolled disciplines. Use for "
+        "'my grades' or 'how am I doing'. For previous semesters use academic_history."
+    )
 )
 def student_performance(agent=None) -> dict:
     return get_student_performance(resolve_token(agent))
@@ -14,7 +18,11 @@ def student_performance(agent=None) -> dict:
 
 @tool(
     name="student_performance_unique",
-    description="Get grades, attendance and computed averages/status for one discipline. Input: discipline code (ex: 'S981')."
+    description=(
+        "Same data as student_performance but for ONE discipline. Input: discipline code (ex: "
+        "'S981'). Use when the student asks about grades or attendance in a specific subject. For "
+        "its professor or workload use student_disciplines_unique."
+    )
 )
 def student_performance_unique(code: str, agent=None) -> dict:
     return get_student_performance_unique(resolve_token(agent), code)
