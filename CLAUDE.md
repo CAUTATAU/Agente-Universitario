@@ -73,7 +73,10 @@ enviado ao modelo — um JWT hardcoded como default já custou ~600 tokens por r
 As tools declaram `agent=None`, que é um parâmetro *especial* do Strands: fica fora do schema e
 é injetado na execução. O token sai de `resolve_token(agent)`
 ([token_provider.py](app/tools/token_provider.py)), que lê `agent.state["token"]` com fallback
-na env `STUDENT_TOKEN`. Autenticação de verdade é a task SEG-03 (Sprint 3); o arranjo atual é provisório.
+na env `STUDENT_TOKEN`. A parte multiusuário já funciona (token da requisição vence a env), mas
+**uma chamada sem token responde com os dados do aluno do `STUDENT_TOKEN`** — em produção isso é
+vazamento, não autenticação frouxa. Isso e a expiração do JWT estão levantados, com evidência,
+em [docs/seg-03-autenticacao.md](docs/seg-03-autenticacao.md) para a task SEG-03 (Sprint 3).
 
 **3. O `BedrockModel` é compartilhado entre sessões de propósito; o resto é por sessão.**
 Prefixo idêntico faz um aluno reaproveitar o cache criado por outro, então
