@@ -110,10 +110,28 @@ Model access no Bedrock é por conta e muda: o Sonnet 4 que o projeto usava viro
 passou a recusar chamadas. `list-inference-profiles` mostra o que existe na região, não o que
 a conta pode chamar — para saber, tente um `converse` de verdade (receita em `docs/metrics/`).
 
-A infra AWS foi apagada por questão de custo e está sendo recriada em outra conta. Para
-operações de CLI use `--profile moemia`. O `.github/workflows/deploy.yml` e o
-`task-definition.json` apontam para a conta antiga (699475929122) e estão desatualizados —
-não sirva de referência para o ambiente atual sem confirmar antes.
+### Ambiente atual (conta 977055027773, us-east-1)
+
+O AWS CLI usa o profile `default` (o antigo `moemia` deixou de existir). A infra do agente
+convive com a da API acadêmica, mantida por outra pessoa da equipe:
+
+| Recurso | Valor |
+|---|---|
+| Cluster ECS | `agente-academico-cluster` (compartilhado) |
+| Serviço / task family | `agente-strands-service` / `agente-strands` |
+| ECR | `agente-strands` (lifecycle: só as 3 últimas imagens) |
+| Logs | `/ecs/agente-strands` (retenção 7 dias) |
+| Capacidade | **Fargate Spot**, 256 CPU / 512 MB |
+| ALB | `agente-academico-alb`, listener HTTP:80 — regra `path=/chat` → agente; default → API acadêmica |
+
+O agente **não recebe mais AWS keys**: a `agente-strands-task-role` dá o acesso ao Bedrock e o
+boto3 pega a credencial da task sozinho. `STUDENT_TOKEN` vem do SSM Parameter Store
+(`/agente-strands/student-token`), que é gratuito — Secrets Manager cobraria por segredo.
+
+Duas armadilhas do ambiente: o ALB **só tem listener HTTP na 80**, então `https://` na URL dá
+timeout (o security group descarta o pacote em silêncio, por isso não vem "connection refused");
+e no Git Bash é preciso prefixar `MSYS_NO_PATHCONV=1` em comandos com ARNs ou paths tipo
+`/ecs/...`, senão o MSYS os converte em caminho Windows.
 
 ## Convenções
 
