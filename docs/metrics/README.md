@@ -119,3 +119,25 @@ Medido contra o Bedrock com a mensagem "opa":
 
 Custo marginal por tool: ativar tool use + a 1ª tool custa **652 tokens**; cada tool adicional
 custa só **75 a 107**. Remover uma tool economiza quase nada — não adianta caçar tool para cortar.
+
+## Como medir o prefixo cacheável (e o erro que cometemos)
+
+O Bedrock **não** avalia o total de `inputTokens` contra o piso de cache — ele avalia só o
+bloco coberto pelo `cachePoint`, que é system prompt + tool specs. A mensagem do aluno e o
+histórico ficam de fora.
+
+Medir o total leva a subestimar o gap. Aconteceu aqui: `inputTokens` de ~1930 contra o piso de
+2048 sugeria faltar 118 tokens, quando na verdade faltavam **311**.
+
+A medida correta vem do próprio Bedrock, no campo `cacheWriteInputTokens` (primeira chamada)
+ou `cacheReadInputTokens` (chamadas seguintes) de um modelo que **já cacheia** — no nosso caso
+o Sonnet. Prova de que esse número é só o prefixo: ele não muda com o tamanho da mensagem.
+
+```
+msg de   2 chars -> input=325  cache_read=1737
+msg de 300 chars -> input=524  cache_read=1737   <- prefixo constante
+```
+
+Prefixo cacheável atual: **1737 tokens**. Cacheia no Sonnet (piso ~1024), não no Haiku
+(piso ~2048). Decisão de 30/08/2026: não inflar o prompt em ~18% com conteúdo escrito só para
+cruzar o limiar — o ganho seria de US$1,50 a US$4,50/mês, abaixo do custo da própria infra.
