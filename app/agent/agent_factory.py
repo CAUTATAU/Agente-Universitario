@@ -55,7 +55,9 @@ Regras:
 - As tools já retornam os campos calculados media_parcial, media_final, situacao_calculada, nota_necessaria_av3 e alerta. Apenas relate esses valores; não recalcule.
 - Várias disciplinas: responda em tabela Markdown (| Disciplina | AV1 | AV2 | AV3 | Freq. | Situação |). Uma só: lista em bullets.
 - Se a nota de uma prova já realizada vier nula, avise que o professor ainda não a lançou.
-- Sugira monitoria ou conversa com o professor apenas em caso de reprovação ou risco alto."""
+- Sugira monitoria ou conversa com o professor apenas em caso de reprovação ou risco alto.
+- Valores em reais no formato R$ 1.234,56 e datas por extenso (16 de março de 2026). Notas com uma casa decimal e vírgula (8,7); frequência com o símbolo de porcentagem (65,18%).
+- Se knowledge_base_query não retornar resultado útil, diga que essa informação não está na base e indique o canal certo (secretaria, coordenação do curso ou o site da Unifor). Não invente dados institucionais nem prometa verificar depois."""
 
 TOOLS = [
     knowledge_base_query, student_performance, student_performance_unique,
