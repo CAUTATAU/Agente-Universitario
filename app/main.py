@@ -24,12 +24,26 @@ class MessageRequest(BaseModel):
 async def chat(request: MessageRequest):
     agent = get_agent(request.session_id, request.token)
     agent.model = sonnet_model if wants_complex_model(request.message) else haiku_model
+
+    # accumulated_usage soma toda a vida do agente (a sessao inteira), entao o custo
+    # desta pergunta e a diferenca antes/depois. Logar o acumulado faz uma pergunta
+    # barata parecer cara so porque a conversa e longa.
+    antes = dict(agent.event_loop_metrics.accumulated_usage)
     result = await agent.invoke_async(request.message)
+    depois = result.metrics.accumulated_usage
+
+    def delta(campo):
+        return depois.get(campo, 0) - antes.get(campo, 0)
+
     logger.info(
-        "session=%s model=%s usage=%s",
+        "session=%s model=%s msgs=%d in=%d out=%d cache_read=%d | sessao_total_in=%d",
         request.session_id,
         agent.model.config["model_id"],
-        result.metrics.accumulated_usage,
+        len(agent.messages),
+        delta("inputTokens"),
+        delta("outputTokens"),
+        delta("cacheReadInputTokens"),
+        depois.get("inputTokens", 0),
     )
     return {"response": str(result)}
 

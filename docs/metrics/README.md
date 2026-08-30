@@ -83,3 +83,39 @@ aws bedrock-runtime converse --model-id <id> --messages '[{"role":"user","conten
 `scripts/smoke_test.py` cobre as três alavancas de custo contra o Bedrock real (caching,
 roteamento e isolamento de sessões). Os testes unitários (`pytest test/`) cobrem a lógica
 sem precisar de AWS.
+
+## Janela de histórico — medido em 30/08/2026
+
+Sequência fixa de 8 perguntas na mesma sessão, Haiku, medindo o custo **por pergunta**
+(a diferença do `accumulated_usage`, não o acumulado):
+
+| Configuração | Média por pergunta | Sumarizações |
+|---|---|---|
+| janela 40 / preserva 10 | **4.958** | 0 |
+| janela 16 / preserva 4 / ratio 0.6 | 5.622 | 2 |
+| janela 12 / preserva 10 | 6.035 | 5 |
+
+Baixar a janela **encarece**. Sumarizar é uma chamada extra ao modelo: com `preserve_recent=10`
+contra uma janela de 12, ela remove só 2-3 mensagens por vez e paga uma chamada inteira por isso.
+
+A janela não é alavanca de economia — é teto de segurança contra conversas muito longas
+estourarem contexto e custo. Deve disparar **raro** e cortar **fundo**: por isso a config é
+`max_messages=40`, `preserve_recent_messages=6`, `summary_ratio=0.5`.
+
+> **`accumulated_usage` soma a vida inteira do agente**, ou seja, a sessão toda
+> (`event_loop_metrics` é criado uma vez no `Agent.__init__` e `update_usage` faz `+=`).
+> O custo de uma pergunta é a diferença antes/depois — é o que o log do `/chat` mostra
+> em `in=`, com o acumulado em `sessao_total_in=`.
+
+### Onde os tokens de uma pergunta realmente vão
+
+Medido contra o Bedrock com a mensagem "opa":
+
+| Componente | Tokens |
+|---|---|
+| a mensagem do aluno | 9 (0,5%) |
+| system prompt | 393 |
+| tool specs (11 tools) | 1528 |
+
+Custo marginal por tool: ativar tool use + a 1ª tool custa **652 tokens**; cada tool adicional
+custa só **75 a 107**. Remover uma tool economiza quase nada — não adianta caçar tool para cortar.
