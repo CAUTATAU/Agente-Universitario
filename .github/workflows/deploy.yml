@@ -3,23 +3,42 @@ name: Deploy do Agente para o Amazon ECS
 on:
   push:
     branches:
-      - main 
+      - main
 
 env:
   AWS_REGION: us-east-1
-  ECR_REPOSITORY: unifor/agent
-  ECS_CLUSTER: unifor-services
-  ECS_SERVICE: unifor-agent-service-56s53x3k
+  ECR_REPOSITORY: agente-strands
+  ECS_CLUSTER: agente-academico-cluster
+  ECS_SERVICE: agente-strands-service
   ECS_TASK_DEFINITION: ./task-definition.json
-  CONTAINER_NAME: meu-agente-universitario
+  CONTAINER_NAME: agente-strands
 
 jobs:
-  deploy:
-    name: Build, Push e Deploy
+  test:
+    name: Testes
     runs-on: ubuntu-latest
 
     steps:
-    - name: Fazer o Checkout do código
+    - name: Fazer o Checkout do codigo
+      uses: actions/checkout@v4
+
+    - name: Configurar o Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Instalar dependencias e rodar os testes
+      run: |
+        pip install -r requirements-dev.txt
+        python -m pytest test/ -v
+
+  deploy:
+    name: Build, Push e Deploy
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Fazer o Checkout do codigo
       uses: actions/checkout@v4
 
     - name: Configurar as credenciais da AWS
@@ -37,11 +56,9 @@ jobs:
       id: build-image
       env:
         ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-        IMAGE_TAG: ${{ github.sha }} 
+        IMAGE_TAG: ${{ github.sha }}
       run: |
-        # Constrói a imagem
         docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
-        # Faz o push para o repositório ECR
         docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
         echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
 

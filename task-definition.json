@@ -1,53 +1,35 @@
 {
-  "family": "unifor-task",
+  "family": "agente-strands",
   "networkMode": "awsvpc",
-  "requiresCompatibilities": [
-    "FARGATE"
-  ],
-  "cpu": "1024",
-  "memory": "2048",
-  "executionRoleArn": "arn:aws:iam::699475929122:role/ecsTaskExecutionRole",
-  "taskRoleArn": "arn:aws:iam::699475929122:role/ecsTaskExecutionRole",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::977055027773:role/agente-strands-execution-role",
+  "taskRoleArn": "arn:aws:iam::977055027773:role/agente-strands-task-role",
   "containerDefinitions": [
     {
-      "name": "meu-agente-universitario",
-      "image": "699475929122.dkr.ecr.us-east-1.amazonaws.com/unifor/agent:latest",
+      "name": "agente-strands",
+      "image": "977055027773.dkr.ecr.us-east-1.amazonaws.com/agente-strands:bootstrap",
       "essential": true,
-      "portMappings": [
-        {
-          "containerPort": 8000,
-          "hostPort": 8000,
-          "protocol": "tcp"
-        }
-      ],
+      "portMappings": [{ "containerPort": 8000, "protocol": "tcp" }],
       "environment": [
-        {
-          "name": "AWS_REGION",
-          "value": "us-east-1"
-        },
-        {
-          "name": "KNOWLEDGE_BASE_ID",
-          "value": "TLGFTGIHN5"
-        },
-        {
-          "name": "BASE_URL_API",
-          "value": "http://52.90.225.159:8000/"
-        }
+        { "name": "AWS_REGION", "value": "us-east-1" },
+        { "name": "BASE_URL_API", "value": "http://agente-academico-alb-1773861184.us-east-1.elb.amazonaws.com/" },
+        { "name": "KNOWLEDGE_BASE_ID", "value": "TLGFTGIHN5" },
+        { "name": "MODEL_ID_COMPLEX", "value": "us.anthropic.claude-sonnet-4-6" },
+        { "name": "MODEL_ID_SIMPLE", "value": "us.anthropic.claude-haiku-4-5-20251001-v1:0" },
+        { "name": "ROUTER_ENABLED", "value": "true" },
+        { "name": "SESSION_TTL_SECONDS", "value": "1800" },
+        { "name": "MAX_SESSIONS", "value": "500" },
+        { "name": "WINDOW_MAX_MESSAGES", "value": "40" }
       ],
       "secrets": [
-        {
-          "name": "AWS_ACCESS_KEY_ID",
-          "valueFrom": "arn:aws:secretsmanager:us-east-1:699475929122:secret:agent-secrets-Zx3NY7:AWS_ACCESS_KEY_ID::"
-        },
-        {
-          "name": "AWS_SECRET_ACCESS_KEY",
-          "valueFrom": "arn:aws:secretsmanager:us-east-1:699475929122:secret:agent-secrets-Zx3NY7:AWS_SECRET_ACCESS_KEY::"
-        }
+        { "name": "STUDENT_TOKEN", "valueFrom": "arn:aws:ssm:us-east-1:977055027773:parameter/agente-strands/student-token" }
       ],
       "logConfiguration": {
         "logDriver": "awslogs",
         "options": {
-          "awslogs-group": "/ecs/unifor-task",
+          "awslogs-group": "/ecs/agente-strands",
           "awslogs-region": "us-east-1",
           "awslogs-stream-prefix": "ecs"
         }
