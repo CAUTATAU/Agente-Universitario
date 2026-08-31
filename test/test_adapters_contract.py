@@ -150,6 +150,76 @@ def test_erro_legado_sem_envelope_usa_detail(monkeypatch):
     assert "Token inválido" in r["message"]
 
 
+# --- mapa de excecoes conhecidas ------------------------------------------------
+# Cada falha precisa orientar uma resposta diferente: sessao expirada nao pode virar
+# "tente de novo em instantes", senao o aluno repete algo que nunca vai funcionar.
+
+def _levanta(modulo, monkeypatch, exc):
+    def fake_get(*args, **kwargs):
+        raise exc
+
+    monkeypatch.setattr(modulo.requests, "get", fake_get)
+
+
+def test_timeout_tem_mensagem_propria(monkeypatch):
+    _levanta(da, monkeypatch, requests.exceptions.Timeout("timed out"))
+    assert "TEMPO_EXCEDIDO" in da.get_student_performance("tok")["message"]
+
+
+def test_conexao_recusada_tem_mensagem_propria(monkeypatch):
+    _levanta(da, monkeypatch, requests.exceptions.ConnectionError("refused"))
+    assert "API_INDISPONIVEL" in da.get_student_performance("tok")["message"]
+
+
+def test_401_orienta_login_novamente(monkeypatch):
+    _responde(da, monkeypatch, ERRO_LEGADO, 401)
+    mensagem = da.get_student_performance("tok")["message"]
+    assert "TOKEN_INVALIDO" in mensagem
+    assert "login novamente" in mensagem
+
+
+def test_403_sem_autenticacao(monkeypatch):
+    _responde(da, monkeypatch, {"detail": "Not authenticated"}, 403)
+    assert "NAO_AUTENTICADO" in da.get_student_performance("tok")["message"]
+
+
+def test_500_orienta_tentar_mais_tarde(monkeypatch):
+    _responde(da, monkeypatch, {"detail": "boom"}, 500)
+    assert "ERRO_INTERNO" in da.get_student_performance("tok")["message"]
+
+
+def test_falhas_diferentes_geram_mensagens_diferentes(monkeypatch):
+    """O ponto do mapa: cada falha conhecida diz algo distinto ao modelo."""
+    mensagens = set()
+    for exc in (requests.exceptions.Timeout("t"), requests.exceptions.ConnectionError("c")):
+        _levanta(da, monkeypatch, exc)
+        mensagens.add(da.get_student_performance("tok")["message"])
+    for corpo, status in ((ERRO_LEGADO, 401), ({"detail": "x"}, 403), ({"detail": "x"}, 500)):
+        _responde(da, monkeypatch, corpo, status)
+        mensagens.add(da.get_student_performance("tok")["message"])
+    assert len(mensagens) == 5
+
+
+# --- envelopes e shapes defensivos ----------------------------------------------
+
+def test_situacao_academica_erro_devolve_dict(monkeypatch):
+    import app.adapters.situacao_academica_adapter as sa
+
+    _responde(sa, monkeypatch, {"detail": "x"}, 500)
+    r = sa.get_student_academic_situation("tok")
+    assert r["success"] is False
+    assert r["result"] == {}  # sucesso devolve dict; erro tem de devolver o mesmo tipo
+
+
+def test_historico_com_disciplina_nula_nao_explode(monkeypatch):
+    import app.adapters.historico_academico_adapter as ha
+
+    semestre = {"semestre_letivo": 20251, "disciplinas": [{"disciplina": None, "nota_av1": 7.0}]}
+    _responde(ha, monkeypatch, [semestre])
+    r = ha.get_student_history("tok")
+    assert r["success"] is True
+
+
 # --- timeout declarado ----------------------------------------------------------
 
 def test_requisicao_tem_timeout(monkeypatch):

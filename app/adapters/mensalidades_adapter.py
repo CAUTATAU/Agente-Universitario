@@ -1,9 +1,11 @@
 import os
 from dotenv import load_dotenv
 import requests
+
+from app.adapters.api_erros import mensagem_para_modelo
 load_dotenv()
 
-BASE_URL_API = os.getenv("BASE_URL_API", "http://52.90.225.159:8000/")
+BASE_URL_API = os.getenv("BASE_URL_API", "http://agente-academico-alb-1773861184.us-east-1.elb.amazonaws.com/")
 
 def get_bills(token: str) -> dict:
     """
@@ -18,7 +20,7 @@ def get_bills(token: str) -> dict:
     }
 
     try:
-        response = requests.get(url, headers=headers)
+        response = requests.get(url, headers=headers, timeout=30)
         response.raise_for_status()
         
         data = response.json()
@@ -44,7 +46,7 @@ def get_bills(token: str) -> dict:
     except requests.exceptions.RequestException as e:
         return {
             "success": False,
-            "message": f"Failed to retrieve bills: {str(e)}",
+            "message": f"Failed to retrieve bills: {mensagem_para_modelo(e)}",
             "result": []
         }
     
@@ -62,7 +64,7 @@ def get_pending_bills(token: str) -> dict:
     }
 
     try:
-        response = requests.get(url, headers=headers)
+        response = requests.get(url, headers=headers, timeout=30)
         response.raise_for_status()
         
         data = response.json()
@@ -88,6 +90,6 @@ def get_pending_bills(token: str) -> dict:
     except requests.exceptions.RequestException as e:
         return {
             "success": False,
-            "message": f"Failed to retrieve pending bills: {str(e)}",
+            "message": f"Failed to retrieve pending bills: {mensagem_para_modelo(e)}",
             "result": []
         }

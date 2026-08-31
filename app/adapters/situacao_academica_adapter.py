@@ -1,9 +1,11 @@
 import os
 from dotenv import load_dotenv
 import requests
+
+from app.adapters.api_erros import mensagem_para_modelo
 load_dotenv()
 
-BASE_URL_API = os.getenv("BASE_URL_API", "http://52.90.225.159:8000/")
+BASE_URL_API = os.getenv("BASE_URL_API", "http://agente-academico-alb-1773861184.us-east-1.elb.amazonaws.com/")
 
 def get_student_academic_situation(token: str) -> dict:
     """
@@ -18,7 +20,7 @@ def get_student_academic_situation(token: str) -> dict:
     }
 
     try:
-        response = requests.get(url, headers=headers)
+        response = requests.get(url, headers=headers, timeout=30)
         response.raise_for_status()
         
         data = response.json()
@@ -42,6 +44,6 @@ def get_student_academic_situation(token: str) -> dict:
     except requests.exceptions.RequestException as e:
         return {
             "success": False,
-            "message": f"Failed to retrieve academic situation: {str(e)}",
-            "result": []
+            "message": f"Failed to retrieve academic situation: {mensagem_para_modelo(e)}",
+            "result": {}
         }

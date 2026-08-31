@@ -2,11 +2,11 @@ import os
 from dotenv import load_dotenv
 import requests
 
-from app.adapters.api_erros import eh_nao_encontrado, mensagem_de_erro
+from app.adapters.api_erros import eh_nao_encontrado, mensagem_de_erro, mensagem_para_modelo
 from app.services.academic_rules import analisar_disciplina
 load_dotenv()
 
-BASE_URL_API = os.getenv("BASE_URL_API", "http://52.90.225.159:8000/")
+BASE_URL_API = os.getenv("BASE_URL_API", "http://agente-academico-alb-1773861184.us-east-1.elb.amazonaws.com/")
 
 
 def get_student_performance(token: str) -> dict:
@@ -58,7 +58,7 @@ def get_student_performance(token: str) -> dict:
     except requests.exceptions.RequestException as e:
         return {
             "success": False,
-            "message": f"Failed to retrieve student performance: {mensagem_de_erro(e)}",
+            "message": f"Failed to retrieve student performance: {mensagem_para_modelo(e)}",
             "result": []
         }
 
@@ -134,6 +134,6 @@ def get_student_performance_unique(token: str, code: str) -> dict:
             }
         return {
             "success": False,
-            "message": f"Failed to retrieve student performance for {code}: {mensagem_de_erro(e)}",
+            "message": f"Failed to retrieve student performance for {code}: {mensagem_para_modelo(e)}",
             "result": []
         }
