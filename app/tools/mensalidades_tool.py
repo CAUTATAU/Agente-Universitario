@@ -7,9 +7,10 @@ from app.tools.token_provider import resolve_token
 @tool(
     name="student_bills",
     description=(
-        "All tuition bills: reference month, due date, full/discount/final amount and payment "
-        "status. Use for payment history or a specific month. For only what is still unpaid use "
-        "student_pending_bills."
+        "Tuition overview: precomputed totals (paid, open, overdue, bill count) plus every bill "
+        "with reference month, due date, full/discount/final amount and payment status. Use for "
+        "payment history, totals or a specific month. Totals come ready — do not add them up. "
+        "For only what is still unpaid use student_pending_bills."
     )
 )
 def student_bills(agent=None) -> dict:

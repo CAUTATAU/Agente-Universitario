@@ -220,6 +220,63 @@ def test_historico_com_disciplina_nula_nao_explode(monkeypatch):
     assert r["success"] is True
 
 
+# --- financeiro v2 --------------------------------------------------------------
+
+MENSALIDADE = {  # FinanceiroOutput literal
+    "id": 42,
+    "fk_matricula_aluno": 4,
+    "mes_referencia": "2026-08",
+    "valor_integral": 1500.0,
+    "valor_desconto": 300.0,
+    "valor_final": 1200.0,
+    "status_pagamento": "Em aberto",
+    "data_vencimento": "2026-09-10",
+}
+RESUMO = {  # ResumoFinanceiroOutput literal
+    "total_pago": 6000.0,
+    "total_aberto": 1200.0,
+    "total_atrasado": 0.0,
+    "qtd_mensalidades": 6,
+    "mensalidades": [MENSALIDADE],
+}
+
+
+def test_resumo_expoe_totais_pre_calculados(monkeypatch):
+    import app.adapters.mensalidades_adapter as ma
+
+    _responde(ma, monkeypatch, RESUMO)
+    r = ma.get_bills("tok")["result"]
+    assert r["total_pago"] == 6000.0
+    assert r["total_aberto"] == 1200.0
+    assert r["qtd_mensalidades"] == 6
+
+
+def test_mensalidade_traz_vencimento_e_esconde_ids(monkeypatch):
+    import app.adapters.mensalidades_adapter as ma
+
+    _responde(ma, monkeypatch, RESUMO)
+    m = ma.get_bills("tok")["result"]["mensalidades"][0]
+    assert m["data_vencimento"] == "2026-09-10"
+    assert "id" not in m and "fk_matricula_aluno" not in m
+
+
+def test_pendentes_trazem_vencimento(monkeypatch):
+    import app.adapters.mensalidades_adapter as ma
+
+    _responde(ma, monkeypatch, [MENSALIDADE])
+    m = ma.get_pending_bills("tok")["result"][0]
+    assert m["data_vencimento"] == "2026-09-10"
+    assert m["status_pagamento"] == "Em aberto"
+
+
+def test_resumo_com_erro_devolve_dict(monkeypatch):
+    import app.adapters.mensalidades_adapter as ma
+
+    _responde(ma, monkeypatch, {"detail": "x"}, 500)
+    r = ma.get_bills("tok")
+    assert r["success"] is False and r["result"] == {}
+
+
 # --- timeout declarado ----------------------------------------------------------
 
 def test_requisicao_tem_timeout(monkeypatch):

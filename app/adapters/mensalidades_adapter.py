@@ -1,95 +1,88 @@
 import os
-from dotenv import load_dotenv
+
 import requests
+from dotenv import load_dotenv
 
 from app.adapters.api_erros import mensagem_para_modelo
+
 load_dotenv()
 
 BASE_URL_API = os.getenv("BASE_URL_API", "http://agente-academico-alb-1773861184.us-east-1.elb.amazonaws.com/")
 
-def get_bills(token: str) -> dict:
-    """
-    Obtém as mensalidades do aluno utilizando o token Bearer para autenticação.
-    Filtra as informações retornando apenas o valor da mensalidade, data de vencimento e status de pagamento.
-    """
-    url = f"{BASE_URL_API}financeiro/mensalidades"
 
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json"
+def _filtra_mensalidade(item: dict) -> dict:
+    """Campos que interessam ao aluno. `id` e `fk_matricula_aluno` são ruído para o modelo."""
+    return {
+        "mes_referencia": item.get("mes_referencia"),
+        "valor_integral": item.get("valor_integral"),
+        "valor_desconto": item.get("valor_desconto"),
+        "valor_final": item.get("valor_final"),
+        "data_vencimento": item.get("data_vencimento"),
+        "status_pagamento": item.get("status_pagamento"),
     }
 
+
+def _headers(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+
+def get_bills(token: str) -> dict:
+    """
+    Obtém o panorama financeiro do aluno a partir de `financeiro/resumo`.
+
+    Usa o resumo em vez da lista crua porque a API já devolve os totais somados
+    (pago, aberto, atrasado) — cálculo é responsabilidade do código, não do modelo.
+    """
+    url = f"{BASE_URL_API}financeiro/resumo"
+
     try:
-        response = requests.get(url, headers=headers, timeout=30)
+        response = requests.get(url, headers=_headers(token), timeout=30)
         response.raise_for_status()
-        
-        data = response.json()
-        mensalidades_filtradas = []
-        
-        for item in data:
-            info = {
-                "mes_referencia": item.get("mes_referencia"),
-                "valor_integral": item.get("valor_integral"),
-                "valor_desconto": item.get("valor_desconto"),
-                "valor_final": item.get("valor_final"),
-                #"data_vencimento": item.get("data_vencimento"),
-                "status_pagamento": item.get("status_pagamento")
-            }
-            mensalidades_filtradas.append(info)
-            
+
+        data = response.json() or {}
+        resumo = {
+            "total_pago": data.get("total_pago"),
+            "total_aberto": data.get("total_aberto"),
+            "total_atrasado": data.get("total_atrasado"),
+            "qtd_mensalidades": data.get("qtd_mensalidades"),
+            "mensalidades": [_filtra_mensalidade(m) for m in data.get("mensalidades") or []],
+        }
+
         return {
             "success": True,
             "message": "Successfully retrieved bills for request",
-            "result": mensalidades_filtradas
+            "result": resumo,
         }
 
     except requests.exceptions.RequestException as e:
         return {
             "success": False,
             "message": f"Failed to retrieve bills: {mensagem_para_modelo(e)}",
-            "result": []
+            "result": {},
         }
-    
+
 
 def get_pending_bills(token: str) -> dict:
     """
-    Obtém as mensalidades pendentes do aluno utilizando o token Bearer para autenticação.
-    Filtra as informações retornando apenas o valor da mensalidade, data de vencimento e status de pagamento.
+    Obtém apenas as mensalidades em aberto ou atrasadas, com data de vencimento.
     """
     url = f"{BASE_URL_API}financeiro/mensalidades/pendentes"
 
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json"
-    }
-
     try:
-        response = requests.get(url, headers=headers, timeout=30)
+        response = requests.get(url, headers=_headers(token), timeout=30)
         response.raise_for_status()
-        
-        data = response.json()
-        mensalidades_filtradas = []
-        
-        for item in data:
-            info = {
-                "mes_referencia": item.get("mes_referencia"),
-                "valor_integral": item.get("valor_integral"),
-                "valor_desconto": item.get("valor_desconto"),
-                "valor_final": item.get("valor_final"),
-                #"data_vencimento": item.get("data_vencimento"),
-                "status_pagamento": item.get("status_pagamento")
-            }
-            mensalidades_filtradas.append(info)
-            
+
+        mensalidades = [_filtra_mensalidade(item) for item in response.json() or []]
+
         return {
             "success": True,
             "message": "Successfully retrieved pending bills for request",
-            "result": mensalidades_filtradas
+            "result": mensalidades,
         }
 
     except requests.exceptions.RequestException as e:
         return {
             "success": False,
             "message": f"Failed to retrieve pending bills: {mensagem_para_modelo(e)}",
-            "result": []
+            "result": [],
         }
