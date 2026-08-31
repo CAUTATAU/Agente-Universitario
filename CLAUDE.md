@@ -54,7 +54,14 @@ POST /chat  →  session_registry  →  Agent (Strands)  →  tool  →  adapter
   delega. Toda description entra no prompt de **toda** requisição, então é superfície de custo.
 - **`app/adapters/*_adapter.py`** — HTTP contra a API de dados do aluno (`BASE_URL_API`,
   rotas `aluno/*` e `financeiro/*`), filtra a resposta e **anexa os campos calculados**.
-  Todos devolvem `{"success", "message", "result"}` e capturam `RequestException` em vez de propagar.
+  Todos devolvem `{"success", "message", "result"}` (mesmo tipo no sucesso e no erro),
+  usam `timeout=30` e capturam `RequestException` em vez de propagar.
+- **`app/adapters/api_erros.py`** — lê o envelope de erro da API
+  (`{"erro": {"codigo", "mensagem"}, "detail"}`, com fallback no `detail` do formato antigo).
+  `mensagem_para_modelo(exc)` classifica a falha para o modelo responder o certo: sessão
+  expirada pede relogin, timeout e 5xx pedem para tentar mais tarde, 404 nas rotas `unique`
+  vira resposta vazia em vez de erro. Sem isso toda falha virava "problema temporário" e o
+  aluno repetia uma ação que nunca funcionaria.
 - **`app/services/academic_rules.py`** — funções puras com as regras da universidade
   (frequência mínima 75%, AV3 ≥ 4.0, média final ≥ 5.0, decodificação de horários tipo `M2AB`).
 - **`app/agent/`** — factory do agente, registry de sessões, router de modelos e o
@@ -66,7 +73,9 @@ POST /chat  →  session_registry  →  Agent (Strands)  →  tool  →  adapter
 nota necessária e conversão de horários são computados em `academic_rules.py` e anexados pelos
 adapters; o system prompt apenas manda relatar os campos prontos. Colocar uma regra dessas no
 prompt custa tokens em toda requisição e o modelo erra aritmética. Ao adicionar um cálculo novo,
-ele vai para `academic_rules.py` com teste, não para o prompt.
+ele vai para `academic_rules.py` com teste, não para o prompt. Quando a própria API já soma
+(caso de `financeiro/resumo`, que devolve total pago/aberto/atrasado), use o campo pronto em vez
+de mandar o modelo somar a lista.
 
 **2. Tool nunca recebe `token` como parâmetro.** Parâmetros com default entram no JSON schema
 enviado ao modelo — um JWT hardcoded como default já custou ~600 tokens por requisição aqui.
@@ -85,6 +94,30 @@ resumo da conversa e **precisa** ser novo a cada `create_agent()` — compartilh
 histórico entre alunos. Pelo mesmo motivo, nada volátil (timestamp por requisição, ID de usuário)
 pode entrar no system prompt: invalida o cache de todo mundo.
 
+Dado por aluno vai para as **mensagens**, que ficam depois do `cachePoint`. É o que
+`_contexto_do_aluno` faz em [session_registry.py](app/agent/session_registry.py): lê nome e
+curso do próprio JWT (`dados_do_token`) e semeia a conversa, para o agente cumprimentar pelo
+nome. Custa ~43 tokens; mandar o modelo chamar `student_profile` na saudação custava +2446
+(duas invocações, cada uma carregando o prefixo inteiro), e pôr o nome no system prompt
+acabaria com o cache compartilhado. Se chegar token de outro `sub` na mesma sessão, o registry
+recomeça do zero — senão o aluno novo herdaria histórico e nome do anterior.
+
+### O contrato da API acadêmica tem duas pegadinhas
+
+**`/aluno/disciplinas/{codigo}` devolve `DesempenhoOutput`, não `DisciplinaOutput`.** Apesar do
+path, o cadastro da disciplina vem aninhado em `disciplina.*` (nome, professor, horário, carga
+horária), e no topo ficam só as notas. Ler os campos no nível errado não dá erro — devolve tudo
+`null` em silêncio, e o modelo responde que não sabe. Foi assim que a tool
+`student_disciplines_unique` ficou quebrada em produção sem ninguém notar.
+
+**As chaves de código mudam por rota:** `/aluno/disciplinas` usa `codDisciplina` + `nome`;
+`/aluno/horarios` e `/aluno/calendario-avaliacoes` usam `codigo` + `disciplina` (que aí é o nome,
+não um objeto). É intencional do lado da API.
+
+Por isso existe [test/test_adapters_contract.py](test/test_adapters_contract.py), com fixtures
+literais dos schemas: sem ele, mudança de shape falha em runtime sem quebrar teste nenhum.
+Ao mexer em adapter, atualize a fixture junto.
+
 ### Eficiência de custo
 
 A Sprint 1 foi inteira sobre isso, e as decisões continuam valendo: prompt caching
@@ -97,11 +130,20 @@ roteamento por heurística regex entre Haiku (consultas factuais) e Sonnet (aná
 
 Antes e depois de mexer em prompt ou tool descriptions, rode `scripts/token_report.py` e
 compare com `docs/metrics/`. Trate o número dele como comparativo, não absoluto: ele estima
-por caracteres e subestimou o real em ~52% (946 estimados contra 1438 medidos).
+por caracteres e já subestimou o real entre 26% e 52%.
 
-O Bedrock exige prefixo mínimo para cachear — ~1024 tokens no Sonnet, ~2048 no Haiku. Com
-1438, o cache **ativa no Sonnet e não no Haiku**, medido. Quando o mínimo não é atingido o
-`cachePoint` é ignorado em silêncio, então `cacheReadInputTokens` zerado no Haiku não é bug.
+O Bedrock exige prefixo mínimo para cachear — ~1024 tokens no Sonnet, ~2048 no Haiku — e esse
+piso vale sobre o **bloco do `cachePoint`** (system + tools), não sobre o `inputTokens` total
+da requisição. Medir o total já levou a subestimar o gap aqui. O número certo vem do próprio
+Bedrock, em `cacheWriteInputTokens`/`cacheReadInputTokens`: hoje **1950 tokens**, então cacheia
+no Sonnet e não no Haiku. Quando o mínimo não é atingido o `cachePoint` é ignorado em silêncio,
+então `cacheReadInputTokens` zerado no Haiku não é bug.
+
+Cuidado ao ler custo no log: `accumulated_usage` do Strands soma a **vida inteira do agente**
+(a sessão toda). O `/chat` loga o custo da pergunta em `in=` e o acumulado em `sessao_total_in=`.
+E a janela de histórico não é alavanca de economia: sumarizar custa uma chamada ao modelo, então
+janela menor saiu **mais cara** na medição — ela é teto de segurança, deve disparar raro e cortar
+fundo. Ambos com números em `docs/metrics/README.md`.
 
 ## Ambiente e AWS
 
