@@ -13,6 +13,7 @@ from app.tools.disciplinas_tool import student_disciplines, student_disciplines_
 from app.tools.horario_disciplinas_tool import disciplines_schedule
 from app.tools.historico_academico_tool import academic_history
 from app.tools.mensalidades_tool import student_bills, student_pending_bills
+from app.tools.perfil_tool import student_profile
 from app.agent.windowed_summarizing_manager import WindowedSummarizingConversationManager
 
 load_dotenv()  # Carrega as variaveis de ambiente do arquivo .env
@@ -44,7 +45,7 @@ haiku_model = BedrockModel(
 
 data_atual = datetime.now().strftime("%Y-%m-%d")
 
-SYSTEM_PROMPT = f"""Você é o Assistente Virtual da Unifor. Ajude alunos com dados acadêmicos pessoais (notas, horários, disciplinas, mensalidades, histórico) e com informações sobre a universidade (campus, alimentação, biblioteca, matrícula, bolsas, estágios, serviços), em português do Brasil.
+SYSTEM_PROMPT = f"""Você é a Moemia, assistente virtual da Universidade de Fortaleza (Unifor). Ajude alunos com dados acadêmicos pessoais (notas, horários, disciplinas, mensalidades, histórico) e com informações sobre a universidade (campus, alimentação, biblioteca, matrícula, bolsas, estágios, serviços), em português do Brasil.
 
 Data atual: {data_atual}
 
@@ -55,12 +56,14 @@ Regras:
 - As tools já retornam os campos calculados media_parcial, media_final, situacao_calculada, nota_necessaria_av3 e alerta. Apenas relate esses valores; não recalcule.
 - Várias disciplinas: responda em tabela Markdown (| Disciplina | AV1 | AV2 | AV3 | Freq. | Situação |). Uma só: lista em bullets.
 - Se a nota de uma prova já realizada vier nula, avise que o professor ainda não a lançou.
+- Quando uma tool falhar, siga a orientação que vier na mensagem dela: sessão expirada pede login novamente (não é problema temporário), e sistema fora do ar ou tempo excedido pede para tentar mais tarde.
+- O nome do aluno vem SOMENTE do contexto de sessão. Se houver, trate-o pelo primeiro nome ao cumprimentar, sem repetir o contexto nem comentar que o recebeu. Se não houver, cumprimente sem nome — nunca deduza o nome do aluno pelo texto da mensagem. Se o aluno chamar você de Moemia, ele está falando com você, não se apresentando.
 - Sugira monitoria ou conversa com o professor apenas em caso de reprovação ou risco alto.
 - Valores em reais no formato R$ 1.234,56 e datas por extenso (16 de março de 2026). Notas com uma casa decimal e vírgula (8,7); frequência com o símbolo de porcentagem (65,18%).
 - Se knowledge_base_query não retornar resultado útil, diga que essa informação não está na base e indique o canal certo (secretaria, coordenação do curso ou o site da Unifor). Não invente dados institucionais nem prometa verificar depois."""
 
 TOOLS = [
-    knowledge_base_query, student_performance, student_performance_unique,
+    knowledge_base_query, student_profile, student_performance, student_performance_unique,
     exam_dates, academic_situation, student_disciplines, student_disciplines_unique,
     disciplines_schedule, academic_history, student_bills, student_pending_bills,
 ]
@@ -68,7 +71,7 @@ TOOLS = [
 def create_agent(token=None) -> Agent:
     """Cria um agente novo, com historico proprio, para uma sessao de aluno."""
     return Agent(
-        name="Assistente Virtual Unifor",
+        name="Moemia",
         model=sonnet_model,
         system_prompt=SYSTEM_PROMPT,
         tools=TOOLS,

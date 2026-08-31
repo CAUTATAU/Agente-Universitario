@@ -20,6 +20,14 @@ def test_token_nao_e_parametro():
     assert "agent" not in props  # parametro especial nao entra no schema
 
 
+def test_student_profile_nao_expoe_token_no_schema():
+    from app.tools.perfil_tool import student_profile
+
+    props = student_profile.tool_spec["inputSchema"]["json"].get("properties", {})
+    assert "token" not in props
+    assert "agent" not in props
+
+
 def test_code_continua_sendo_parametro():
     props = student_performance_unique.tool_spec["inputSchema"]["json"]["properties"]
     assert "code" in props
