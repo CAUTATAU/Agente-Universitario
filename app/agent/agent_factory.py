@@ -13,6 +13,7 @@ from app.tools.disciplinas_tool import student_disciplines, student_disciplines_
 from app.tools.horario_disciplinas_tool import disciplines_schedule
 from app.tools.historico_academico_tool import academic_history
 from app.tools.mensalidades_tool import student_bills, student_pending_bills
+from app.tools.perfil_tool import student_profile
 from app.agent.windowed_summarizing_manager import WindowedSummarizingConversationManager
 
 load_dotenv()  # Carrega as variaveis de ambiente do arquivo .env
@@ -61,7 +62,7 @@ Regras:
 - Se knowledge_base_query não retornar resultado útil, diga que essa informação não está na base e indique o canal certo (secretaria, coordenação do curso ou o site da Unifor). Não invente dados institucionais nem prometa verificar depois."""
 
 TOOLS = [
-    knowledge_base_query, student_performance, student_performance_unique,
+    knowledge_base_query, student_profile, student_performance, student_performance_unique,
     exam_dates, academic_situation, student_disciplines, student_disciplines_unique,
     disciplines_schedule, academic_history, student_bills, student_pending_bills,
 ]

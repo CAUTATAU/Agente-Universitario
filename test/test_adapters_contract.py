@@ -277,6 +277,38 @@ def test_resumo_com_erro_devolve_dict(monkeypatch):
     assert r["success"] is False and r["result"] == {}
 
 
+# --- perfil do aluno ------------------------------------------------------------
+
+PERFIL = {  # AlunoOutput literal
+    "matricula": 4,
+    "nome": "Rafaela Ribeiro Lima",
+    "CPF": "123.456.789-00",
+    "curso": "Ciência da Computação",
+    "semestre_atual": "8",
+    "status_aluno": "Ativo",
+}
+
+
+def test_perfil_traz_dados_academicos(monkeypatch):
+    import app.adapters.perfil_adapter as pa
+
+    _responde(pa, monkeypatch, PERFIL)
+    info = pa.get_student_profile("tok")["result"]
+    assert info["nome"] == "Rafaela Ribeiro Lima"
+    assert info["curso"] == "Ciência da Computação"
+    assert info["status_aluno"] == "Ativo"
+
+
+def test_perfil_nao_expoe_cpf_nem_matricula(monkeypatch):
+    """O modelo não precisa desses dados; o que não entra no contexto não vaza na resposta."""
+    import app.adapters.perfil_adapter as pa
+
+    _responde(pa, monkeypatch, PERFIL)
+    info = pa.get_student_profile("tok")["result"]
+    assert "CPF" not in info
+    assert "matricula" not in info
+
+
 # --- timeout declarado ----------------------------------------------------------
 
 def test_requisicao_tem_timeout(monkeypatch):
