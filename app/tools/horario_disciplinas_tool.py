@@ -7,9 +7,9 @@ from app.tools.token_provider import resolve_token
 @tool(
     name="disciplines_schedule",
     description=(
-        "Weekly class timetable: which weekday and clock time each discipline meets, already "
-        "decoded to readable form. Use for 'what time is my class today'. For exam dates use "
-        "exam_dates."
+        "Weekly class timetable of the CURRENT semester: weekday, clock time and room "
+        "(field `sala`) for each discipline, already decoded. Use for 'what time is my class "
+        "today' and 'where is my class'. Exam dates do not exist in the Unifor portal."
     )
 )
 def disciplines_schedule(agent=None) -> dict:

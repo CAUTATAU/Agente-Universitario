@@ -30,9 +30,15 @@ def get_disciplines_hour(token: str) -> dict:
         
         for item in data:
             info = {
-                "disciplina": item.get("disciplina"),
-                "codDisciplina": item.get("codigo"),
-                "horario": decodificar_horarios(item.get("horario"))
+                "disciplina": item.get("nm_disciplina") or item.get("disciplina"),
+                "codDisciplina": item.get("cd_disciplina") or item.get("codigo"),
+                "horario": decodificar_horarios(item.get("horario")),
+                "dia_semana": item.get("dia_semana"),
+                "hora_inicio": item.get("hr_inicio"),
+                "hora_fim": item.get("hr_fim"),
+                "sala": item.get("cd_sala"),
+                "turma": item.get("nr_turma"),
+                "sem_horario_fixo": item.get("sem_horario_fixo", False),
             }
             horarios_filtrados.append(info)
             

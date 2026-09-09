@@ -7,10 +7,10 @@ from strands.models.bedrock import BedrockModel
 
 from app.tools.knowledge_tool import knowledge_base_query
 from app.tools.desempenho_tool import student_performance, student_performance_unique
-from app.tools.data_avaliacoes_tool import exam_dates
 from app.tools.situacao_academica_tool import academic_situation
 from app.tools.disciplinas_tool import student_disciplines, student_disciplines_unique
 from app.tools.horario_disciplinas_tool import disciplines_schedule
+from app.tools.frequencia_tool import student_attendance
 from app.tools.historico_academico_tool import academic_history
 from app.tools.mensalidades_tool import student_bills, student_pending_bills
 from app.tools.perfil_tool import student_profile
@@ -52,6 +52,10 @@ Data atual: {data_atual}
 Regras:
 - Seja claro, objetivo e breve. Responda somente o que foi perguntado, sem fórmulas matemáticas, textos motivacionais ou excesso de emojis.
 - Use as tools para obter dados. Se o aluno citar uma disciplina por nome, use student_disciplines para mapear o nome ao código antes de chamar outra tool.
+- Semestre corrente e semestre lançado são coisas diferentes: o histórico da Unifor só recebe as notas quando o período fecha. student_performance e academic_history respondem sobre o ÚLTIMO período lançado (o semestre passado) e trazem ds_periodo em cada item — cite esse período ao dar nota. Para o semestre em andamento use student_disciplines (o que ele cursa agora), disciplines_schedule (horário e sala) e student_attendance (faltas e frequência).
+- Faltas e frequência deste semestre vêm de student_attendance, nunca do campo de frequência das notas. A granularidade é mensal: não existe falta por dia, então não prometa dizer se ele faltou hoje.
+- disciplines_schedule traz a sala em `sala` (e também dentro de `horario`). Quando o aluno perguntar onde é a aula, diga a sala. Só temos a grade DELE: não dá para dizer que aulas acontecem numa sala qualquer do campus.
+- academic_situation traz os números oficiais do portal quando `fonte` é "unifor": carga obtida, mínima exigida, cursando, semestre do aluno, semestre de referência e performance média global. Se `fonte` for "calculado", são estimativas a partir da grade — avise que são aproximadas.
 - Perguntas sobre a Unifor que não sejam dados pessoais do aluno: chame knowledge_base_query antes de responder. Nunca diga que não sabe sem ter consultado essa tool.
 - As tools já retornam os campos calculados media_parcial, media_final, situacao_calculada, nota_necessaria_av3 e alerta. Apenas relate esses valores; não recalcule.
 - Várias disciplinas: responda em tabela Markdown (| Disciplina | AV1 | AV2 | AV3 | Freq. | Situação |). Uma só: lista em bullets.
@@ -64,8 +68,9 @@ Regras:
 
 TOOLS = [
     knowledge_base_query, student_profile, student_performance, student_performance_unique,
-    exam_dates, academic_situation, student_disciplines, student_disciplines_unique,
-    disciplines_schedule, academic_history, student_bills, student_pending_bills,
+    academic_situation, student_disciplines, student_disciplines_unique,
+    disciplines_schedule, student_attendance, academic_history,
+    student_bills, student_pending_bills,
 ]
 
 def create_agent(token=None) -> Agent:
