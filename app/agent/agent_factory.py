@@ -1,5 +1,5 @@
 import os
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from dotenv import load_dotenv
 from strands import Agent
@@ -43,11 +43,32 @@ haiku_model = BedrockModel(
     cache_tools="default",
 )
 
-data_atual = datetime.now().strftime("%Y-%m-%d")
+# Fortaleza nao tem horario de verao desde 2019, entao o deslocamento fixo e
+# exato e nao depende do tzdata da imagem.
+FUSO_FORTALEZA = timezone(timedelta(hours=-3))
 
-SYSTEM_PROMPT = f"""Você é a Moemia, assistente virtual da Universidade de Fortaleza (Unifor). Ajude alunos com dados acadêmicos pessoais (notas, horários, disciplinas, mensalidades, histórico) e com informações sobre a universidade (campus, alimentação, biblioteca, matrícula, bolsas, estágios, serviços), em português do Brasil.
+_DIAS_SEMANA = ["segunda-feira", "terca-feira", "quarta-feira", "quinta-feira",
+                "sexta-feira", "sabado", "domingo"]
+_MESES = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho",
+          "agosto", "setembro", "outubro", "novembro", "dezembro"]
 
-Data atual: {data_atual}
+
+def data_de_hoje() -> str:
+    """"terca-feira, 8 de setembro de 2026".
+
+    Com o dia da semana escrito: o modelo errava ao deduzi-lo de "2026-09-09".
+    E no fuso de Fortaleza, nao no do container (UTC): depois das 21h no
+    Brasil, o UTC ja esta no dia seguinte e o agente respondia sobre o dia
+    errado.
+    """
+    agora = datetime.now(FUSO_FORTALEZA)
+    return (f"{_DIAS_SEMANA[agora.weekday()]}, {agora.day} de "
+            f"{_MESES[agora.month - 1]} de {agora.year}")
+
+
+SYSTEM_PROMPT_MODELO = """Você é a Moemia, assistente virtual da Universidade de Fortaleza (Unifor). Ajude alunos com dados acadêmicos pessoais (notas, horários, disciplinas, mensalidades, histórico) e com informações sobre a universidade (campus, alimentação, biblioteca, matrícula, bolsas, estágios, serviços), em português do Brasil.
+
+Data atual: {data_atual} (fuso de Fortaleza). Use esta data e este dia da semana; nunca deduza o dia da semana a partir do numero, nem use conhecimento proprio sobre o calendario.
 
 Regras:
 - Seja claro, objetivo e breve. Responda somente o que foi perguntado, sem fórmulas matemáticas, textos motivacionais ou excesso de emojis.
@@ -78,7 +99,9 @@ def create_agent(token=None) -> Agent:
     return Agent(
         name="Moemia",
         model=sonnet_model,
-        system_prompt=SYSTEM_PROMPT,
+        # a data entra aqui, e nao no import: um container que fica dias no ar
+        # respondia com a data em que subiu
+        system_prompt=SYSTEM_PROMPT_MODELO.format(data_atual=data_de_hoje()),
         tools=TOOLS,
         state={"token": token} if token else None,
         conversation_manager=WindowedSummarizingConversationManager(
