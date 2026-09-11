@@ -54,6 +54,8 @@ def get_student_history(token: str) -> dict:
             if disciplinas_semestre:
                 historico_filtrado.append({
                     "periodo": periodo or str(semestre_num),
+                    # o aluno costuma escrever "24.2"; vai pronto para casar
+                    "periodo_curto": (periodo[2:] if periodo and len(periodo) == 6 else None),
                     "semestre": semestre_num,
                     "disciplinas": disciplinas_semestre
                 })
