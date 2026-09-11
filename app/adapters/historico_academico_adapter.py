@@ -28,6 +28,10 @@ def get_student_history(token: str) -> dict:
         
         # Percorre cada semestre retornado na lista
         for semestre_data in data:
+            # ds_periodo e o rotulo que o aluno usa ("2024.2"); semestre_letivo e o
+            # codigo interno do UnifOR (242). Mandar so o codigo fazia o modelo nao
+            # achar o semestre que o aluno pediu pelo nome.
+            periodo = semestre_data.get("ds_periodo")
             semestre_num = semestre_data.get("semestre_letivo")
             disciplinas_semestre = []
             
@@ -40,6 +44,7 @@ def get_student_history(token: str) -> dict:
                     "nota_av1": item.get("nota_av1"),
                     "nota_av2": item.get("nota_av2"),
                     "nota_av3": item.get("nota_av3"),
+                    "media": item.get("media"),
                     "frequencia": item.get("frequencia"),
                     "situacao": item.get("situacao")
                 }
@@ -48,6 +53,7 @@ def get_student_history(token: str) -> dict:
             # Adiciona o semestre e suas respectivas disciplinas na lista final
             if disciplinas_semestre:
                 historico_filtrado.append({
+                    "periodo": periodo or str(semestre_num),
                     "semestre": semestre_num,
                     "disciplinas": disciplinas_semestre
                 })
