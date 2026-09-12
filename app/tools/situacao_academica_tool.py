@@ -7,6 +7,8 @@ from app.tools.token_provider import resolve_token
 @tool(
     name="academic_situation",
     description=(
+        "Inclui a performance media global (PMG), o semestre do aluno e o semestre de "
+        "referencia, alem da carga horaria obtida, cursando e exigida. "
         "Progress towards graduation: required versus completed hours for mandatory and elective "
         "credits, with the percentage already completed. Use for 'how much is left to graduate' "
         "or 'how many hours do I still need'."
