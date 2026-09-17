@@ -7,8 +7,10 @@ from app.tools.token_provider import resolve_token
 @tool(
     name="exam_dates",
     description=(
-        "Calendar dates of the AV1, AV2 and AV3 exams for each discipline. Use for 'when is my "
-        "test' or 'exam schedule'. For the weekly class timetable use disciplines_schedule."
+        "Datas de prova (AV1/AV2/AV3) do semestre corrente, ja ordenadas com as PROXIMAS "
+        "primeiro (campo futura=true). Use para 'quando e minha prova', 'minhas proximas "
+        "provas', 'quando e a AV2'. Prova sem data marcada vem com data nula. Para o horario "
+        "de aula da semana use disciplines_schedule."
     )
 )
 def exam_dates(agent=None) -> dict:
