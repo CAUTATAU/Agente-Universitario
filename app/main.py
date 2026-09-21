@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
@@ -7,11 +8,23 @@ from pydantic import BaseModel
 from app.agent.agent_factory import haiku_model, sonnet_model
 from app.agent.model_router import wants_complex_model
 from app.agent.session_registry import get_agent
+from app.observability import flush, setup_langfuse
 
 load_dotenv()  # Carrega as variaveis de ambiente do arquivo .env
 logger = logging.getLogger("uvicorn")
 
-app = FastAPI(title="Assistente Virtual Unifor", version="2.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Antes da primeira requisicao - e, portanto, antes do primeiro Agent, que congela
+    # o TracerProvider global num singleton do Strands. Inverter essa ordem faz os
+    # traces sumirem sem erro nenhum.
+    setup_langfuse()
+    yield
+    flush()  # spans pendentes saem antes da task morrer (Spot interrompe com 2 min)
+
+
+app = FastAPI(title="Assistente Virtual Unifor", version="2.0", lifespan=lifespan)
 
 
 class MessageRequest(BaseModel):
