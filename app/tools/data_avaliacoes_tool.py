@@ -2,6 +2,7 @@ from strands.tools import tool
 
 from app.adapters.data_avaliacoes_adapter import get_exams_date
 from app.tools.token_provider import resolve_token
+from app.tools.tool_result import resultado_json
 
 
 @tool(
@@ -14,4 +15,4 @@ from app.tools.token_provider import resolve_token
     )
 )
 def exam_dates(agent=None) -> dict:
-    return get_exams_date(resolve_token(agent))
+    return resultado_json(get_exams_date(resolve_token(agent)))

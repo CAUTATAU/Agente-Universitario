@@ -2,6 +2,7 @@ from strands.tools import tool
 
 from app.adapters.notas_adapter import get_current_grades
 from app.tools.token_provider import resolve_token
+from app.tools.tool_result import resultado_json
 
 
 @tool(
@@ -14,4 +15,4 @@ from app.tools.token_provider import resolve_token
     )
 )
 def current_semester_grades(agent=None) -> dict:
-    return get_current_grades(resolve_token(agent))
+    return resultado_json(get_current_grades(resolve_token(agent)))

@@ -2,6 +2,7 @@ from strands.tools import tool
 
 from app.adapters.disciplinas_adapter import get_disciplines, get_disciplines_unique
 from app.tools.token_provider import resolve_token
+from app.tools.tool_result import resultado_json
 
 
 @tool(
@@ -14,7 +15,7 @@ from app.tools.token_provider import resolve_token
     )
 )
 def student_disciplines(agent=None) -> dict:
-    return get_disciplines(resolve_token(agent))
+    return resultado_json(get_disciplines(resolve_token(agent)))
 
 
 @tool(
@@ -25,4 +26,4 @@ def student_disciplines(agent=None) -> dict:
     )
 )
 def student_disciplines_unique(code: str, agent=None) -> dict:
-    return get_disciplines_unique(resolve_token(agent), code)
+    return resultado_json(get_disciplines_unique(resolve_token(agent), code))

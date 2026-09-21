@@ -2,6 +2,7 @@ from strands.tools import tool
 
 from app.adapters.desempenho_adapter import get_student_performance, get_student_performance_unique
 from app.tools.token_provider import resolve_token
+from app.tools.tool_result import resultado_json
 
 
 @tool(
@@ -13,7 +14,7 @@ from app.tools.token_provider import resolve_token
     )
 )
 def student_performance(agent=None) -> dict:
-    return get_student_performance(resolve_token(agent))
+    return resultado_json(get_student_performance(resolve_token(agent)))
 
 
 @tool(
@@ -25,4 +26,4 @@ def student_performance(agent=None) -> dict:
     )
 )
 def student_performance_unique(code: str, agent=None) -> dict:
-    return get_student_performance_unique(resolve_token(agent), code)
+    return resultado_json(get_student_performance_unique(resolve_token(agent), code))

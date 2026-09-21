@@ -2,6 +2,7 @@ from strands.tools import tool
 
 from app.adapters.frequencia_adapter import get_student_attendance
 from app.tools.token_provider import resolve_token
+from app.tools.tool_result import resultado_json
 
 
 @tool(
@@ -14,4 +15,4 @@ from app.tools.token_provider import resolve_token
     )
 )
 def student_attendance(agent=None) -> dict:
-    return get_student_attendance(resolve_token(agent))
+    return resultado_json(get_student_attendance(resolve_token(agent)))

@@ -2,6 +2,7 @@ from strands.tools import tool
 
 from app.adapters.mensalidades_adapter import get_bills, get_pending_bills
 from app.tools.token_provider import resolve_token
+from app.tools.tool_result import resultado_json
 
 
 @tool(
@@ -14,7 +15,7 @@ from app.tools.token_provider import resolve_token
     )
 )
 def student_bills(agent=None) -> dict:
-    return get_bills(resolve_token(agent))
+    return resultado_json(get_bills(resolve_token(agent)))
 
 
 @tool(
@@ -25,4 +26,4 @@ def student_bills(agent=None) -> dict:
     )
 )
 def student_pending_bills(agent=None) -> dict:
-    return get_pending_bills(resolve_token(agent))
+    return resultado_json(get_pending_bills(resolve_token(agent)))

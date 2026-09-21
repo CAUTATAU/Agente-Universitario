@@ -2,6 +2,7 @@ from strands.tools import tool
 
 from app.adapters.perfil_adapter import get_student_profile
 from app.tools.token_provider import resolve_token
+from app.tools.tool_result import resultado_json
 
 
 @tool(
@@ -12,4 +13,4 @@ from app.tools.token_provider import resolve_token
     )
 )
 def student_profile(agent=None) -> dict:
-    return get_student_profile(resolve_token(agent))
+    return resultado_json(get_student_profile(resolve_token(agent)))

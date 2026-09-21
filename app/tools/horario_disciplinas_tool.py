@@ -2,6 +2,7 @@ from strands.tools import tool
 
 from app.adapters.horario_disciplinas_adapter import get_disciplines_hour
 from app.tools.token_provider import resolve_token
+from app.tools.tool_result import resultado_json
 
 
 @tool(
@@ -13,4 +14,4 @@ from app.tools.token_provider import resolve_token
     )
 )
 def disciplines_schedule(agent=None) -> dict:
-    return get_disciplines_hour(resolve_token(agent))
+    return resultado_json(get_disciplines_hour(resolve_token(agent)))
