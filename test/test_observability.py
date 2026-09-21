@@ -125,3 +125,93 @@ def test_app_sobe_e_responde_sem_langfuse():
 
     with TestClient(app) as c:  # o with dispara o lifespan
         assert c.get("/").json() == {"status": "OK"}
+
+
+# --- /chat propaga o contexto ---------------------------------------------------
+
+def test_chat_propaga_sessao_aluno_e_modelo(monkeypatch):
+    """O /chat deve entregar ao Langfuse a sessao, a matricula e o modelo escolhido."""
+    from contextlib import contextmanager
+
+    from fastapi.testclient import TestClient
+
+    import app.main as main
+
+    capturado = {}
+
+    @contextmanager
+    def fake_contexto(session_id, user_id=None, tags=None):
+        capturado.update(session_id=session_id, user_id=user_id, tags=tags)
+        yield
+
+    class ResultadoFalso:
+        class metrics:
+            accumulated_usage = {"inputTokens": 10, "outputTokens": 2}
+
+        def __str__(self):
+            return "resposta"
+
+    class AgenteFalso:
+        model = type("m", (), {"config": {"model_id": "x"}})()
+        messages = []
+
+        class event_loop_metrics:
+            accumulated_usage = {"inputTokens": 0, "outputTokens": 0}
+
+        async def invoke_async(self, msg):
+            return ResultadoFalso()
+
+    monkeypatch.setattr(main, "contexto_da_conversa", fake_contexto)
+    monkeypatch.setattr(main, "get_agent", lambda s, t: AgenteFalso())
+    monkeypatch.setattr(main, "dados_do_token", lambda t: {"sub": "42"})
+
+    with TestClient(main.app) as c:
+        r = c.post("/chat", json={"message": "quais sao minhas notas?",
+                                  "session_id": "sessao-9", "token": "tok"})
+
+    assert r.status_code == 200
+    assert capturado["session_id"] == "sessao-9"
+    assert capturado["user_id"] == "42"
+    assert capturado["tags"] == ["haiku"]  # pergunta factual vai para o modelo barato
+
+
+def test_chat_marca_analise_como_sonnet(monkeypatch):
+    from contextlib import contextmanager
+
+    from fastapi.testclient import TestClient
+
+    import app.main as main
+
+    capturado = {}
+
+    @contextmanager
+    def fake_contexto(session_id, user_id=None, tags=None):
+        capturado.update(tags=tags)
+        yield
+
+    class ResultadoFalso:
+        class metrics:
+            accumulated_usage = {"inputTokens": 10, "outputTokens": 2}
+
+        def __str__(self):
+            return "resposta"
+
+    class AgenteFalso:
+        model = type("m", (), {"config": {"model_id": "x"}})()
+        messages = []
+
+        class event_loop_metrics:
+            accumulated_usage = {"inputTokens": 0, "outputTokens": 0}
+
+        async def invoke_async(self, msg):
+            return ResultadoFalso()
+
+    monkeypatch.setattr(main, "contexto_da_conversa", fake_contexto)
+    monkeypatch.setattr(main, "get_agent", lambda s, t: AgenteFalso())
+    monkeypatch.setattr(main, "dados_do_token", lambda t: {})
+
+    with TestClient(main.app) as c:
+        c.post("/chat", json={"message": "analise meu desempenho no curso",
+                              "session_id": "s", "token": "tok"})
+
+    assert capturado["tags"] == ["sonnet"]
