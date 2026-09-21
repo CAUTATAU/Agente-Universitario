@@ -66,6 +66,12 @@ POST /chat  →  session_registry  →  Agent (Strands)  →  tool  →  adapter
   (frequência mínima 75%, AV3 ≥ 4.0, média final ≥ 5.0, decodificação de horários tipo `M2AB`).
 - **`app/agent/`** — factory do agente, registry de sessões, router de modelos e o
   conversation manager.
+- **`app/observability.py`** — tracing no Langfuse. O Strands já emite spans `gen_ai.*` e o
+  Langfuse v4 registra um span processor no TracerProvider **global**, então basta ligar o
+  exportador — **nunca chame `StrandsTelemetry()`** junto, os dois brigariam pelo mesmo global.
+  E `setup_langfuse()` tem de rodar **antes do primeiro `Agent`** (por isso está no `lifespan`):
+  o Strands congela o provider num singleton na primeira construção, e inverter a ordem faz os
+  traces sumirem sem erro. Detalhes em [docs/observabilidade.md](docs/observabilidade.md).
 
 ### Três invariantes que não são óbvias no código
 
