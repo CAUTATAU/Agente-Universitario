@@ -4,6 +4,8 @@ import requests
 from dotenv import load_dotenv
 
 from app.adapters.api_erros import mensagem_de_erro
+from app.adapters.disciplinas_adapter import get_disciplines
+from app.services.academic_rules import faltas_restantes, limite_faltas
 
 load_dotenv()
 
@@ -22,6 +24,10 @@ def get_student_attendance(token: str) -> dict:
     quando o período fecha, então `get_student_performance` responde sobre o
     semestre anterior. A API já soma as turmas de cada disciplina (uma
     disciplina com dois encontros semanais tem duas turmas no UnifOR).
+
+    A carga horaria nao vem nesta rota: sai de /aluno/disciplinas, para o limite de
+    faltas ser calculado aqui e nao pelo modelo (que errava a unidade: faltas sao
+    horas-aula, nao dias de aula). Se essa segunda consulta falhar, os campos vem nulos.
     """
     url = f"{BASE_URL_API}aluno/frequencia"
 
@@ -33,6 +39,10 @@ def get_student_attendance(token: str) -> dict:
     try:
         response = requests.get(url, headers=headers, timeout=30)
         response.raise_for_status()
+
+        lista = get_disciplines(token)
+        carga_por_codigo = {d.get("codDisciplina"): d.get("carga_horaria")
+                            for d in lista["result"]} if lista["success"] else {}
 
         disciplinas = []
         for item in response.json():
@@ -46,6 +56,7 @@ def get_student_attendance(token: str) -> dict:
                 if mes.get("mes_disponivel")
             ]
             frequencia = item.get("pc_frequencia")
+            carga = carga_por_codigo.get(item.get("cd_disciplina"))
             disciplinas.append({
                 "disciplina": item.get("nm_disciplina"),
                 "codigo_disciplina": item.get("cd_disciplina"),
@@ -53,6 +64,9 @@ def get_student_attendance(token: str) -> dict:
                 "total_presencas": item.get("nr_presencas"),
                 "percentual_frequencia": frequencia,
                 "abaixo_do_minimo": frequencia is not None and frequencia < 75,
+                "carga_horaria": carga,
+                "limite_faltas": limite_faltas(carga),
+                "faltas_restantes": faltas_restantes(carga, item.get("nr_faltas")),
                 "meses": meses,
             })
 

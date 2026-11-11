@@ -34,6 +34,14 @@ Medir o custo em tokens do prefixo fixo (system prompt + tool specs) enviado a c
 .venv\Scripts\python.exe scripts\token_report.py
 ```
 
+Métricas de qualidade (latência, isolamento e acerto contra gabarito) sobre traces já gravados
+no Langfuse, sem rodar o agente. O gabarito tem dados de alunos reais e fica fora do git
+(`docs/metrics/gabarito-*.csv`); com `--enviar-scores` o acerto vira score em cada trace:
+
+```bash
+.venv\Scripts\python.exe scripts\metricas_traces.py --de 2026-10-01 --ate 2026-11-01 --gabarito docs\metrics\gabarito-outubro.csv
+```
+
 Dependências de desenvolvimento (inclui pytest) ficam em `requirements-dev.txt`; as de
 produção em `requirements.txt`, com versões pinadas.
 

@@ -141,3 +141,64 @@ msg de 300 chars -> input=524  cache_read=1737   <- prefixo constante
 Prefixo cacheável atual: **1737 tokens**. Cacheia no Sonnet (piso ~1024), não no Haiku
 (piso ~2048). Decisão de 30/08/2026: não inflar o prompt em ~18% com conteúdo escrito só para
 cruzar o limiar — o ganho seria de US$1,50 a US$4,50/mês, abaixo do custo da própria infra.
+
+## Qualidade — traces de produção de outubro (ENT-02)
+
+Medido em 11/11/2026 sobre os traces de 19 a 22/10/2026 no Langfuse: **99 conversas de 14
+alunos**, quase todas no Haiku 4.5 (145 de 147 chamadas ao modelo). O serviço estava desligado,
+então nada foi reexecutado — as métricas saem do tráfego real, com `scripts/metricas_traces.py`.
+
+### Latência (por conversa, da mensagem do aluno à resposta)
+
+| | n | p50 | p95 | máx. |
+|---|---|---|---|---|
+| geral | 95 | 2,8 s | 5,0 s | 18,3 s |
+| com tool | 45 | 3,9 s | 6,4 s | 18,3 s |
+| sem tool | 50 | 1,7 s | 3,0 s | 4,1 s |
+
+Quatro respostas vazias ficaram de fora: foram requisições cortadas quando o serviço foi
+desligado, não latência do agente (chegavam a 18,8 s e inflavam o p95 das respostas sem tool
+para 10,3 s). O máximo de 18,3 s foi uma consulta à base de conhecimento.
+
+### Isolamento entre alunos
+
+| Verificação | Resultado |
+|---|---|
+| alunos / sessões / conversas cobertas | 14 / 14 / 99 |
+| sessões com mais de um aluno | 0 |
+| alunos com mais de um nome no contexto | 0 |
+| traces contendo o nome completo de outro aluno | 0 |
+
+Passou. É evidência do uso real, não um teste adversarial — ninguém tentou ler os dados de
+outro aluno. O caso conhecido de vazamento (requisição sem token cai no `STUDENT_TOKEN`) segue
+em [seg-03-autenticacao.md](../seg-03-autenticacao.md).
+
+### Taxa de acerto contra gabarito
+
+| Recorte | certas / avaliáveis | taxa |
+|---|---|---|
+| **geral** | 69 / 93 | **74,2%** |
+| sem mensagens sociais | 45 / 68 | 66,2% |
+| dado pessoal (notas, faltas, horários, provas, mensalidades) | 36 / 54 | 66,7% |
+| institucional (base de conhecimento) | 3 / 7 | 42,9% |
+| fora de escopo | 6 / 7 | 85,7% |
+| social (saudação, agradecimento) | 24 / 25 | 96,0% |
+
+**Metodologia.** Cada mensagem foi corrigida contra os dados que as próprias tools devolveram
+naquele trace (ou antes, na mesma sessão) e o gabarito foi revisado à mão. `parcial` conta como
+erro; respostas vazias e casos sem como saber a verdade (6) saem do denominador. O gabarito tem
+dados de alunos reais e não está no repositório — a cópia compartilhável é o score
+`acerto_gabarito` gravado em cada trace no Langfuse, com o motivo do erro no comentário.
+
+**Onde o agente erra** — quatro padrões respondem pela maior parte dos 24 erros:
+
+1. **Contas feitas pelo modelo** — faltas que ainda pode ter, média de frequência por semestre,
+   total de disciplinas aprovadas. Viola a invariante 1: o adapter de frequência entrega só o
+   percentual e o `abaixo_do_minimo`, então o modelo calcula o resto (e errou a unidade das faltas).
+2. **Datas relativas** — "amanhã", "vence hoje", "já venceu" errados em 4 respostas. A data
+   estava **certa no prompt nas 99 conversas**; o erro é a aritmética de datas do modelo, não
+   saber o dia.
+3. **Horário do Centro de Convivência** — 3 de 3 vezes o agente atribuiu a ele o horário da
+   Biblioteca, que chega no mesmo trecho da base de conhecimento (onde o Centro só diz
+   "horário do campus").
+4. **Listas incompletas** — provas e aulas omitidas ao listar datas ou o dia seguinte.

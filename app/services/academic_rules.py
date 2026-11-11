@@ -3,7 +3,9 @@
 Criterios: frequencia minima 75%; condicao para AV3 e media(AV1,AV2) >= 5.0;
 AV3 vale no minimo 4.0; media final = ((AV1+AV2)/2 + AV3) / 2 >= 5.0 aprova.
 """
+import math
 import re
+from datetime import date, datetime, timedelta, timezone
 
 FREQUENCIA_MINIMA = 75.0
 MEDIA_APROVACAO = 5.0
@@ -83,6 +85,63 @@ def analisar_disciplina(av1, av2, av3, frequencia):
             if necessaria is not None:
                 analise["nota_necessaria_av2"] = necessaria
     return analise
+
+
+def limite_faltas(carga_horaria):
+    """Faltas permitidas na disciplina. Faltas vem em horas-aula, na mesma unidade da carga."""
+    if not carga_horaria:
+        return None
+    return math.floor(carga_horaria * (100 - FREQUENCIA_MINIMA) / 100)
+
+
+def faltas_restantes(carga_horaria, total_faltas):
+    """Quantas faltas ainda cabem sem reprovar (75% exatos ainda aprova). Nunca negativo."""
+    limite = limite_faltas(carga_horaria)
+    if limite is None or total_faltas is None:
+        return None
+    return max(limite - total_faltas, 0)
+
+
+# Fortaleza nao tem horario de verao desde 2019, entao o deslocamento fixo e
+# exato e nao depende do tzdata da imagem.
+FUSO_FORTALEZA = timezone(timedelta(hours=-3))
+_DIAS_SEMANA = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
+                "sexta-feira", "sábado", "domingo"]
+
+
+def hoje_em_fortaleza() -> date:
+    return datetime.now(FUSO_FORTALEZA).date()
+
+
+def _data(iso):
+    try:
+        return date.fromisoformat(iso)
+    except (TypeError, ValueError):
+        return None
+
+
+def quando(data_iso, hoje):
+    """'2026-10-21' visto de 18/10 -> 'em 3 dias (quarta-feira)'.
+
+    O modelo tinha a data certa no prompt e mesmo assim errava "amanha" e "ja venceu"
+    (medido nos traces de outubro): diferenca entre datas e conta, e conta fica no codigo.
+    """
+    alvo = _data(data_iso)
+    if alvo is None:
+        return None
+    dias = (alvo - hoje).days
+    rotulo = {0: "hoje", 1: "amanhã", -1: "ontem"}.get(dias)
+    if rotulo is None:
+        rotulo = f"em {dias} dias" if dias > 0 else f"há {-dias} dias"
+    return f"{rotulo} ({_DIAS_SEMANA[alvo.weekday()]})"
+
+
+def vencida(data_vencimento_iso, status_pagamento, hoje):
+    """True so depois do dia do vencimento e se ainda nao foi pago. None sem data."""
+    alvo = _data(data_vencimento_iso)
+    if alvo is None:
+        return None
+    return alvo < hoje and (status_pagamento or "").strip().lower() != "pago"
 
 
 def decodificar_horario(codigo):

@@ -321,3 +321,87 @@ def test_requisicao_tem_timeout(monkeypatch):
     monkeypatch.setattr(da.requests, "get", fake_get)
     da.get_student_performance("tok")
     assert capturado.get("timeout") == 30
+
+
+# --- campos calculados de faltas e datas (contas que o modelo errava) --------------
+
+from datetime import date
+
+import app.services.academic_rules as regras
+
+FREQUENCIA_ITEM = {  # /aluno/frequencia literal
+    "nm_disciplina": "GER DA IMPLANTAÇÃO DE SISTEMAS",
+    "cd_disciplina": "T338",
+    "nr_faltas": 6,
+    "nr_presencas": 28,
+    "pc_frequencia": 92,
+    "meses": [{"nr_mes": 9, "nr_faltas": 2, "nr_presencas": 16, "mes_disponivel": True}],
+}
+DISCIPLINA_LISTA_ITEM = {  # /aluno/disciplinas: codDisciplina + nome no topo
+    "codDisciplina": "T338", "nome": "GER DA IMPLANTAÇÃO DE SISTEMAS", "professor": None,
+    "horario": "T3EF", "carga_horaria": 72, "tipo_disciplina": "Obrigatoria", "tipo_avaliacao": None,
+}
+PROVA_ITEM = {  # /aluno/calendario-avaliacoes literal
+    "nm_disciplina": "O HOMEM E A SOCIEDADE", "cd_disciplina": "J003", "tipo_prova": "AV2",
+    "nr_sequencia": 1, "data_prova": "2026-10-21", "futura": True, "situacao": None,
+}
+
+
+def _hoje(monkeypatch, dia):
+    monkeypatch.setattr(regras, "hoje_em_fortaleza", lambda: dia)
+
+
+def test_frequencia_traz_limite_e_faltas_restantes(monkeypatch):
+    import app.adapters.frequencia_adapter as fa
+
+    def fake_get(url, *a, **k):
+        return FakeResponse([DISCIPLINA_LISTA_ITEM] if url.endswith("aluno/disciplinas") else [FREQUENCIA_ITEM])
+
+    monkeypatch.setattr(fa.requests, "get", fake_get)
+    monkeypatch.setattr("app.adapters.disciplinas_adapter.requests.get", fake_get)
+    d = fa.get_student_attendance("tok")["result"][0]
+    assert d["carga_horaria"] == 72
+    assert d["limite_faltas"] == 18
+    assert d["faltas_restantes"] == 12
+
+
+def test_frequencia_sem_carga_horaria_segue_sem_os_campos(monkeypatch):
+    """Falha na lista de disciplinas nao pode derrubar a consulta de faltas."""
+    import app.adapters.frequencia_adapter as fa
+
+    def fake_get(url, *a, **k):
+        if url.endswith("aluno/disciplinas"):
+            return FakeResponse({"detail": "x"}, 500)
+        return FakeResponse([FREQUENCIA_ITEM])
+
+    monkeypatch.setattr(fa.requests, "get", fake_get)
+    monkeypatch.setattr("app.adapters.disciplinas_adapter.requests.get", fake_get)
+    r = fa.get_student_attendance("tok")
+    assert r["success"] is True
+    assert r["result"][0]["total_faltas"] == 6
+    assert r["result"][0]["faltas_restantes"] is None
+
+
+def test_prova_traz_quando_relativo_a_hoje(monkeypatch):
+    import app.adapters.data_avaliacoes_adapter as dav
+
+    _hoje(monkeypatch, date(2026, 10, 18))  # domingo
+    _responde(dav, monkeypatch, [PROVA_ITEM, {**PROVA_ITEM, "data_prova": None, "futura": False}])
+    provas = dav.get_exams_date("tok")["result"]
+    assert provas[0]["data"] == "21 de outubro de 2026"
+    assert provas[0]["quando"] == "em 3 dias (quarta-feira)"
+    assert provas[1]["quando"] is None
+
+
+def test_mensalidade_traz_quando_e_vencida(monkeypatch):
+    import app.adapters.mensalidades_adapter as ma
+
+    _hoje(monkeypatch, date(2026, 10, 19))
+    _responde(ma, monkeypatch, [{**MENSALIDADE, "data_vencimento": "2026-11-10"}])
+    m = ma.get_pending_bills("tok")["result"][0]
+    assert m["vencida"] is False
+    assert m["quando"] == "em 22 dias (terça-feira)"
+
+    _responde(ma, monkeypatch, RESUMO)  # vencimento 10/09
+    m = ma.get_bills("tok")["result"]["mensalidades"][0]
+    assert m["vencida"] is True

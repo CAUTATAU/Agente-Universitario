@@ -4,6 +4,7 @@ import requests
 from dotenv import load_dotenv
 
 from app.adapters.api_erros import mensagem_de_erro
+from app.services import academic_rules as regras
 
 load_dotenv()
 
@@ -43,6 +44,7 @@ def get_exams_date(token: str) -> dict:
         response = requests.get(url, headers=headers, timeout=30)
         response.raise_for_status()
 
+        hoje = regras.hoje_em_fortaleza()
         provas = []
         for item in response.json():
             provas.append({
@@ -51,6 +53,7 @@ def get_exams_date(token: str) -> dict:
                 "prova": item.get("tipo_prova"),
                 "sequencia": item.get("nr_sequencia"),
                 "data": _por_extenso(item.get("data_prova")),
+                "quando": regras.quando(item.get("data_prova"), hoje),
                 "futura": item.get("futura", False),
                 "situacao": item.get("situacao"),
             })

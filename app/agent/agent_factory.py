@@ -1,5 +1,5 @@
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 from dotenv import load_dotenv
 from strands import Agent
@@ -17,6 +17,7 @@ from app.tools.historico_academico_tool import academic_history
 from app.tools.mensalidades_tool import student_bills, student_pending_bills
 from app.tools.perfil_tool import student_profile
 from app.agent.windowed_summarizing_manager import WindowedSummarizingConversationManager
+from app.services.academic_rules import FUSO_FORTALEZA
 
 load_dotenv()  # Carrega as variaveis de ambiente do arquivo .env
 
@@ -44,10 +45,6 @@ haiku_model = BedrockModel(
     cache_prompt="default",
     cache_tools="default",
 )
-
-# Fortaleza nao tem horario de verao desde 2019, entao o deslocamento fixo e
-# exato e nao depende do tzdata da imagem.
-FUSO_FORTALEZA = timezone(timedelta(hours=-3))
 
 _DIAS_SEMANA = ["segunda-feira", "terca-feira", "quarta-feira", "quinta-feira",
                 "sexta-feira", "sabado", "domingo"]
@@ -81,7 +78,7 @@ Regras:
 - disciplines_schedule traz a sala em `sala` (e também dentro de `horario`). Quando o aluno perguntar onde é a aula, diga a sala. Só temos a grade DELE: não dá para dizer que aulas acontecem numa sala qualquer do campus.
 - academic_situation traz os números oficiais do portal quando `fonte` é "unifor": carga obtida, mínima exigida, cursando, semestre do aluno, semestre de referência e a performance média global (PMG, a média global do curso — é esse o campo quando o aluno pedir "minha média", "média geral" ou "PMG"; nota com uma casa decimal e vírgula). Se `fonte` for "calculado", são estimativas a partir da grade — avise que são aproximadas.
 - Perguntas sobre a Unifor que não sejam dados pessoais do aluno: chame knowledge_base_query antes de responder. Nunca diga que não sabe sem ter consultado essa tool.
-- As tools já retornam os campos calculados media_parcial, media_final, situacao_calculada, nota_necessaria_av3 e alerta. Apenas relate esses valores; não recalcule.
+- As tools já retornam os campos calculados media_parcial, media_final, situacao_calculada, nota_necessaria_av3, alerta, faltas_restantes, quando e vencida. Apenas relate esses valores; não recalcule. Para "hoje", "amanhã", "em N dias" ou "já venceu", use `quando` e `vencida`; nunca conte dias por conta própria.
 - Várias disciplinas: responda em tabela Markdown (| Disciplina | AV1 | AV2 | AV3 | Freq. | Situação |). Uma só: lista em bullets.
 - Se a nota de uma prova já realizada vier nula, avise que o professor ainda não a lançou.
 - Quando uma tool falhar, siga a orientação que vier na mensagem dela: sessão expirada pede login novamente (não é problema temporário), e sistema fora do ar ou tempo excedido pede para tentar mais tarde.

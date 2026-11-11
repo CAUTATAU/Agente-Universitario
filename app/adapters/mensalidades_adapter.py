@@ -4,6 +4,7 @@ import requests
 from dotenv import load_dotenv
 
 from app.adapters.api_erros import mensagem_para_modelo
+from app.services import academic_rules as regras
 
 load_dotenv()
 
@@ -11,7 +12,11 @@ BASE_URL_API = os.getenv("BASE_URL_API", "http://agente-academico-alb-1773861184
 
 
 def _filtra_mensalidade(item: dict) -> dict:
-    """Campos que interessam ao aluno. `id` e `fk_matricula_aluno` são ruído para o modelo."""
+    """Campos que interessam ao aluno. `id` e `fk_matricula_aluno` são ruído para o modelo.
+
+    `quando` e `vencida` saem prontos: o modelo dizia "já venceu" para vencimento futuro.
+    """
+    hoje = regras.hoje_em_fortaleza()
     return {
         "mes_referencia": item.get("mes_referencia"),
         "valor_integral": item.get("valor_integral"),
@@ -19,6 +24,8 @@ def _filtra_mensalidade(item: dict) -> dict:
         "valor_final": item.get("valor_final"),
         "data_vencimento": item.get("data_vencimento"),
         "status_pagamento": item.get("status_pagamento"),
+        "quando": regras.quando(item.get("data_vencimento"), hoje),
+        "vencida": regras.vencida(item.get("data_vencimento"), item.get("status_pagamento"), hoje),
     }
 
 
