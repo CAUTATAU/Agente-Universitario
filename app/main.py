@@ -9,6 +9,7 @@ from app.agent.agent_factory import haiku_model, sonnet_model
 from app.agent.model_router import wants_complex_model
 from app.agent.session_registry import get_agent
 from app.observability import contexto_da_conversa, flush, setup_langfuse
+from app.services.formatacao_whatsapp import para_whatsapp
 from app.tools.token_provider import dados_do_token, resolve_token
 
 load_dotenv()  # Carrega as variaveis de ambiente do arquivo .env
@@ -66,7 +67,7 @@ async def chat(request: MessageRequest):
         delta("cacheReadInputTokens"),
         depois.get("inputTokens", 0),
     )
-    return {"response": str(result)}
+    return {"response": para_whatsapp(str(result))}
 
 
 @app.get("/")
